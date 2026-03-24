@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Zorva — Know Why You Feel the Way You Feel</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080b12;--bg2:#0d1220;--sf:#111827;--sf2:#1a2235;
+  --gold:#e8b84b;--gdim:#9a7a2f;--amber:#f59e0b;
+  --tx:#e8e6df;--mu:#6b7280;--mu2:#4b5563;
+  --ln:rgba(232,184,75,.12);--gw:rgba(232,184,75,.06);
+  --red:#ef4444;--green:#22c55e;--blue:#60a5fa;
+  --nh:64px;--th:56px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{color:var(--tx);font-family:'DM Sans',sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative;overflow:hidden;background:var(--bg)}
+.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view.with-nav{padding-top:var(--th);padding-bottom:calc(var(--nh)+12px)}
+.view::-webkit-scrollbar{width:2px}
+.view::-webkit-scrollbar-thumb{background:var(--gdim)}
+
+/* TOP BAR */
+.topbar{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:50;
+  height:var(--th);display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;background:rgba(8,11,18,.97);border-bottom:1px solid var(--ln);backdrop-filter:blur(16px)}
+.logo-z{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:900;color:var(--gold)}
+.pg-title{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.top-btn{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--gold);background:none;border:none;cursor:pointer;padding:6px 8px}
+
+/* BOTTOM NAV — 5 tabs */
+.botnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:50;
+  height:var(--nh);display:grid;grid-template-columns:repeat(5,1fr);
+  background:rgba(8,11,18,.98);border-top:1px solid var(--ln)}
+.nb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:none;background:none;color:var(--mu);cursor:pointer;transition:color .2s;padding:5px 0}
+.nb.active{color:var(--gold)}
+.nb svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.nb .nl{font-family:'DM Mono',monospace;font-size:.52rem;letter-spacing:.06em;text-transform:uppercase}
+.nb.lognb{background:var(--gold);margin:10px 4px;border-radius:2px;color:var(--bg)!important}
+
+/* CARDS */
+.card{background:var(--sf);border:1px solid var(--ln);margin:0 14px 10px;padding:18px;position:relative;overflow:hidden}
+.card.gold-top::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.card-lbl{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+
+/* FORM */
+.fg{margin:0 14px 16px}
+.fl{display:flex;justify-content:space-between;align-items:center;font-family:'DM Mono',monospace;font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px}
+.fl span{color:var(--gold);font-size:.82rem;letter-spacing:0}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:linear-gradient(90deg,var(--gold) var(--p,50%),var(--sf2) var(--p,50%));border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:var(--gold);border-radius:50%;cursor:pointer;box-shadow:0 0 10px rgba(232,184,75,.5)}
+.row-hint{display:flex;justify-content:space-between;margin-top:4px;font-family:'DM Mono',monospace;font-size:.54rem;color:var(--mu2)}
+.tog-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tog{padding:8px 12px;border:1px solid var(--mu2);background:transparent;color:var(--mu);font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.04em;cursor:pointer;transition:all .15s;border-radius:2px}
+.tog.on{border-color:var(--gold);color:var(--gold);background:var(--gw)}
+.tog.danger.on{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.06)}
+.tog.positive.on{border-color:var(--green);color:var(--green);background:rgba(34,197,94,.06)}
+.sev-row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.sv{padding:9px 0;border:1px solid var(--mu2);background:transparent;color:var(--mu);font-family:'DM Mono',monospace;font-size:.78rem;cursor:pointer;transition:all .15s;text-align:center;border-radius:2px}
+.sv.on{border-color:var(--gold);color:var(--bg);background:var(--gold)}
+textarea{width:100%;background:var(--sf);border:1px solid var(--ln);color:var(--tx);padding:12px 14px;font-family:'DM Sans',sans-serif;font-size:.85rem;resize:none;outline:none;transition:border-color .2s;line-height:1.55}
+textarea:focus{border-color:var(--gdim)}
+textarea::placeholder{color:var(--mu2)}
+.form-divider{margin:4px 14px 16px;border:none;border-top:1px solid var(--ln)}
+.form-section{padding:8px 14px 4px;font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+
+/* BUTTONS */
+.btn{padding:14px 24px;font-family:'DM Mono',monospace;font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;border-radius:2px;display:inline-block;text-align:center;border:none}
+.btn-gold{background:var(--gold);color:var(--bg)}
+.btn-out{background:transparent;border:1px solid var(--gdim);color:var(--gold)}
+.btn-red{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn-w{width:100%}
+.btn-sm{padding:9px 16px;font-size:.68rem}
+
+/* PILL */
+.pill{display:inline-block;padding:4px 10px;border:1px solid var(--ln);font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;color:var(--mu);border-radius:2px;margin:3px}
+.pill.gold{border-color:var(--gold);color:var(--gold);background:var(--gw)}
+.pill.green{border-color:var(--green);color:var(--green);background:rgba(34,197,94,.06)}
+.pill.red{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.06)}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--ln);margin:0 14px 10px;border:1px solid var(--ln)}
+.stat-box{background:var(--sf);padding:14px 10px;text-align:center}
+.sv-num{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:var(--gold);line-height:1}
+.sv-lbl{font-family:'DM Mono',monospace;font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-top:4px}
+
+/* INSIGHT */
+.ins-card{background:var(--sf);border:1px solid var(--ln);margin:0 14px 10px;padding:18px;position:relative;overflow:hidden}
+.ins-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--amber),transparent)}
+.ins-pct{font-family:'Playfair Display',serif;font-size:2.8rem;font-weight:900;color:var(--gold);line-height:1}
+.ins-txt{font-size:.86rem;color:var(--tx);line-height:1.6;font-style:italic;margin-top:8px}
+.ins-sub{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--mu);margin-top:8px}
+
+/* CORRELATION */
+.corr-item{display:flex;flex-direction:column;gap:6px;padding:13px 0;border-bottom:1px solid var(--ln)}
+.corr-item:last-child{border-bottom:none}
+.corr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.corr-sym{font-size:.85rem;font-weight:500}
+.corr-fac{color:var(--mu);font-size:.74rem;margin-top:1px}
+.corr-pct{font-family:'DM Mono',monospace;font-size:.95rem;color:var(--gold);flex-shrink:0}
+.bar-bg{height:3px;background:var(--sf2);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--amber));border-radius:2px;width:0;transition:width 1s cubic-bezier(.25,1,.5,1)}
+.corr-meta{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--mu2)}
+
+/* HISTORY */
+.hi{display:flex;gap:10px;padding:13px 14px;border-bottom:1px solid var(--ln)}
+.hi-date{font-family:'DM Mono',monospace;font-size:.66rem;color:var(--mu);width:36px;flex-shrink:0;padding-top:2px;line-height:1.3}
+.hi-info{flex:1;min-width:0}
+.hi-row{font-size:.8rem;margin-bottom:5px;line-height:1.4}
+.hi-tags{display:flex;flex-wrap:wrap;gap:3px}
+.htag{font-family:'DM Mono',monospace;font-size:.57rem;padding:2px 7px;border-radius:1px}
+.htag.bad{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.2)}
+.htag.mid{background:rgba(232,184,75,.08);color:var(--gold);border:1px solid var(--ln)}
+.htag.good{background:rgba(34,197,94,.08);color:#22c55e;border:1px solid rgba(34,197,94,.2)}
+.hi-mood{font-size:.95rem;flex-shrink:0}
+
+/* BANNER */
+.tbanner{margin:10px 14px;padding:13px 14px;border:1px solid;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tbanner.done{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.05)}
+.tbanner.pend{border-color:var(--ln);background:var(--gw)}
+.tbtxt strong{display:block;font-size:.86rem;margin-bottom:2px}
+.tbtxt p{font-size:.76rem;color:var(--mu)}
+.tb-act{flex-shrink:0;padding:8px 12px;font-family:'DM Mono',monospace;font-size:.63rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:2px;white-space:nowrap;border:none}
+
+/* SECTION HEAD */
+.sh{padding:14px 14px 6px;display:flex;align-items:baseline;justify-content:space-between}
+.sh h3{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700}
+.sh a{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);cursor:pointer}
+
+/* SYMPTOM LOG */
+.sym-row{margin:0 14px 6px;background:var(--sf);border:1px solid var(--ln)}
+.sym-head{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.sym-head:active{background:var(--gw)}
+.sym-head-name{font-size:.86rem}
+.sym-head-val{font-family:'DM Mono',monospace;font-size:.7rem;color:var(--gold)}
+.sym-body{padding:8px 14px 14px;border-top:1px solid var(--ln);display:none}
+
+/* LOCK */
+.lock-card{background:var(--sf);border:1px solid rgba(232,184,75,.25);margin:0 14px 10px;padding:20px;text-align:center}
+.lock-icon{font-size:1.4rem;margin-bottom:8px}
+.lock-title{font-family:'Playfair Display',serif;font-size:.95rem;margin-bottom:5px}
+.lock-sub{font-size:.8rem;color:var(--mu);line-height:1.55;margin-bottom:14px}
+
+/* WELLNESS SCORE */
+.ws-card{margin:0 14px 10px;padding:20px;position:relative;overflow:hidden;border:1px solid var(--ln)}
+.ws-bg{position:absolute;inset:0;opacity:.04;font-family:'Playfair Display',serif;font-size:8rem;font-weight:900;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;pointer-events:none;color:var(--gold)}
+.ws-score{font-family:'Playfair Display',serif;font-size:3.8rem;font-weight:900;line-height:1}
+.ws-grade{font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.ws-bar-wrap{height:5px;background:var(--sf2);border-radius:3px;margin-top:14px;overflow:hidden}
+.ws-bar{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.25,1,.5,1);width:0}
+
+/* RECOMMENDATION CARD */
+.rec-card{margin:0 14px 10px;background:var(--sf);border:1px solid var(--ln);overflow:hidden}
+.rec-head{padding:16px;display:flex;gap:12px;align-items:flex-start}
+.rec-badge{flex-shrink:0;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;margin-top:1px}
+.rec-badge.high{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3)}
+.rec-badge.med{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.25)}
+.rec-badge.low{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2)}
+.rec-main{flex:1}
+.rec-impact{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.rec-impact.high{color:var(--red)}
+.rec-impact.med{color:var(--amber)}
+.rec-impact.low{color:var(--blue)}
+.rec-title{font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;line-height:1.2;margin-bottom:4px}
+.rec-why{font-size:.82rem;color:var(--mu);line-height:1.55}
+.rec-body{padding:0 16px 16px;border-top:1px solid var(--ln);display:none}
+.rec-step{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(232,184,75,.07)}
+.rec-step:last-child{border-bottom:none}
+.rec-step-n{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--gold);width:16px;flex-shrink:0;margin-top:1px}
+.rec-step-t{font-size:.82rem;color:var(--tx);line-height:1.5}
+.rec-meta-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.rec-meta-tag{font-family:'DM Mono',monospace;font-size:.6rem;padding:4px 9px;border:1px solid var(--ln);color:var(--mu);letter-spacing:.04em}
+.rec-toggle{width:100%;padding:10px;font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);background:transparent;border:none;border-top:1px solid var(--ln);cursor:pointer}
+.rec-toggle:hover{background:var(--gw)}
+
+/* HABIT IMPACT */
+.impact-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--ln)}
+.impact-row:last-child{border-bottom:none}
+.impact-name{font-size:.83rem}
+.impact-right{display:flex;align-items:center;gap:8px}
+.impact-val{font-family:'DM Mono',monospace;font-size:.72rem;width:36px;text-align:right}
+.impact-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* GREET */
+.greet{padding:18px 14px 6px}
+.greet-time{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-bottom:3px}
+.greet-name{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:900}
+.greet-name em{font-style:italic;color:var(--gold)}
+
+/* ONBOARDING */
+.ob-wrap{height:100%;overflow-y:auto;display:flex;flex-direction:column;padding:52px 20px 36px;background:var(--bg)}
+.ob-logo{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:900;color:var(--gold);margin-bottom:20px}
+.prog{height:2px;background:var(--sf2);margin-bottom:28px;overflow:hidden}
+.prog-fill{height:100%;background:var(--gold);transition:width .4s}
+.ob-step{font-family:'DM Mono',monospace;font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.ob-title{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;line-height:1.1;margin-bottom:10px}
+.ob-title em{font-style:italic;color:var(--gold)}
+.ob-sub{color:var(--mu);font-size:.87rem;line-height:1.65;margin-bottom:28px}
+.ob-lbl{font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-bottom:8px;display:block}
+.ob-input{width:100%;background:var(--sf);border:1px solid var(--ln);color:var(--tx);padding:14px 16px;font-family:'Playfair Display',serif;font-size:1.2rem;outline:none;transition:border-color .2s}
+.ob-input:focus{border-color:var(--gdim)}
+.ob-input::placeholder{color:var(--mu2);font-size:.9rem;font-family:'DM Sans',sans-serif}
+.ob-input.err{border-color:var(--red)!important}
+.ob-err{color:var(--red);font-family:'DM Mono',monospace;font-size:.68rem;margin-top:6px;min-height:18px}
+.sym-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.sp{padding:8px 12px;border:1px solid var(--mu2);background:transparent;color:var(--mu);font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.04em;cursor:pointer;transition:all .15s;border-radius:2px}
+.sp.on{border-color:var(--gold);color:var(--gold);background:var(--gw)}
+.spacer{flex:1;min-height:20px}
+
+/* LANDING */
+.land-wrap{height:100%;overflow-y:auto;display:flex;flex-direction:column;background:var(--bg)}
+.land-hero{flex:0 0 auto;display:flex;flex-direction:column;justify-content:flex-end;padding:64px 20px 32px;min-height:60vh;position:relative;overflow:hidden}
+.lg{position:absolute;inset:0;background-image:linear-gradient(rgba(232,184,75,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(232,184,75,.03) 1px,transparent 1px);background-size:44px 44px}
+.lorb{position:absolute;border-radius:50%;filter:blur(70px);background:rgba(232,184,75,.07);width:320px;height:320px;top:-80px;right:-100px;animation:orb 6s ease-in-out infinite alternate}
+@keyframes orb{from{opacity:.5;transform:scale(1)}to{opacity:1;transform:scale(1.2)}}
+.land-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);background:rgba(232,184,75,.05);padding:5px 13px;font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:20px;width:fit-content}
+.bdot{width:5px;height:5px;background:var(--gold);border-radius:50%;animation:blink 1.5s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.land-h1{font-family:'Playfair Display',serif;font-size:2.7rem;font-weight:900;line-height:1.06;letter-spacing:-.02em;position:relative;z-index:1}
+.land-h1 em{font-style:italic;color:var(--gold)}
+.land-sub{color:var(--mu);font-size:.87rem;line-height:1.7;margin-top:14px;max-width:340px;position:relative;z-index:1}
+.land-acts{display:flex;flex-direction:column;gap:10px;margin-top:28px;position:relative;z-index:1}
+.land-more{flex:0 0 auto;padding:24px 20px;background:var(--bg2);border-top:1px solid var(--ln)}
+.prev-card{background:var(--sf);border:1px solid var(--ln);padding:16px;position:relative;overflow:hidden;margin-bottom:24px}
+.prev-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.how-step{display:flex;gap:13px;align-items:flex-start;margin-bottom:18px}
+.how-n{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:rgba(232,184,75,.2);line-height:1;flex-shrink:0;width:28px}
+.how-t{font-size:.87rem;font-weight:500;margin-bottom:3px}
+.how-d{font-size:.77rem;color:var(--mu);line-height:1.55}
+.land-note{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--mu);text-align:center;margin-top:12px}
+
+/* FLASH */
+.flash{position:fixed;bottom:calc(var(--nh)+14px);left:50%;transform:translateX(-50%);background:var(--gold);color:var(--bg);padding:11px 22px;font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.07em;z-index:300;border-radius:2px;animation:fin .3s ease,fout .3s 2.2s ease forwards;white-space:nowrap}
+@keyframes fin{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes fout{to{opacity:0;transform:translateX(-50%) translateY(8px)}}
+
+/* EMPTY */
+.empty{text-align:center;padding:52px 20px}
+.empty-icon{font-size:2.4rem;margin-bottom:12px}
+.empty-title{font-family:'Playfair Display',serif;font-size:1.05rem;margin-bottom:8px}
+.empty-sub{color:var(--mu);font-size:.82rem;line-height:1.6}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:flex;align-items:flex-end;justify-content:center;max-width:480px;left:50%;transform:translateX(-50%)}
+.modal{background:var(--bg2);border:1px solid var(--ln);border-bottom:none;width:100%;padding:28px 20px 36px;max-height:88vh;overflow-y:auto;border-top:2px solid var(--gold);animation:sup .25s ease}
+@keyframes sup{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:900;margin-bottom:6px}
+.modal-sub{color:var(--mu);font-size:.83rem;line-height:1.6;margin-bottom:20px}
+
+/* MISC */
+.divider{border:none;border-top:1px solid var(--ln);margin:4px 14px 14px}
+.week-grid{display:flex;gap:4px;padding:0 14px;margin-bottom:14px}
+.week-cell{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.week-cell-day{font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mu);text-transform:uppercase}
+.week-cell-bar{width:100%;border-radius:2px;min-height:4px;background:var(--sf2)}
+.week-cell-score{font-family:'DM Mono',monospace;font-size:.55rem;color:var(--mu2)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+const S = { obName:'', obSymptoms:[], logData:{} };
+
+// ═══════════════════════════════════════════════
+// DATABASE
+// ═══════════════════════════════════════════════
+const DB = {
+  getUser(){ try{ return JSON.parse(localStorage.getItem('z_user')||'null'); }catch(e){ return null; }},
+  setUser(u){ localStorage.setItem('z_user', JSON.stringify(u)); },
+  getLogs(){ try{ return JSON.parse(localStorage.getItem('z_logs')||'[]'); }catch(e){ return []; }},
+  setLogs(l){ localStorage.setItem('z_logs', JSON.stringify(l)); },
+  addLog(log){
+    const logs=this.getLogs();
+    const i=logs.findIndex(l=>l.date===log.date);
+    if(i>=0) logs[i]=log; else logs.unshift(log);
+    logs.sort((a,b)=>b.date.localeCompare(a.date));
+    this.setLogs(logs);
+  },
+  getTodayLog(){ return this.getLogs().find(l=>l.date===today())||null; },
+  clearAll(){ localStorage.removeItem('z_user'); localStorage.removeItem('z_logs'); }
+};
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function today(){ return new Date().toISOString().split('T')[0]; }
+function fmt(s){ const d=new Date(s+'T12:00:00'); return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
+function fmtL(s){ const d=new Date(s+'T12:00:00'); return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}); }
+function fmtDay(s){ const d=new Date(s+'T12:00:00'); return d.toLocaleDateString('en-IN',{weekday:'short'}); }
+function pct(v,mn,mx){ return Math.round(((v-mn)/(mx-mn))*100)+'%'; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function render(h){ document.getElementById('app').innerHTML=h; }
+function flash(msg){
+  document.querySelectorAll('.flash').forEach(e=>e.remove());
+  const el=document.createElement('div'); el.className='flash'; el.textContent=msg;
+  document.body.appendChild(el); setTimeout(()=>el.remove(),2700);
+}
+
+// ═══════════════════════════════════════════════
+// WELLNESS SCORE ENGINE
+// ═══════════════════════════════════════════════
+function calcWellnessScore(log){
+  if(!log) return null;
+  let score=100;
+  // Sleep
+  if(log.sleep<5) score-=20; else if(log.sleep<6) score-=14; else if(log.sleep<6.5) score-=8; else if(log.sleep>=7.5) score+=3;
+  // Stress
+  if(log.stress>=5) score-=18; else if(log.stress>=4) score-=10; else if(log.stress<=2) score+=4;
+  // Movement
+  if(log.movement===0) score-=10; else if(log.movement>=45) score+=5; else if(log.movement>=30) score+=3;
+  // Habits
+  if(log.skippedBreakfast) score-=6;
+  if(log.lateCaffeine) score-=5;
+  if(log.smoked) score-=(log.smokeCount||1)*4;
+  if(log.alcohol==='heavy') score-=15; else if(log.alcohol==='light') score-=5;
+  if(log.water==='poor') score-=8; else if(log.water==='great') score+=4;
+  if(log.meals<=1) score-=7;
+  if(log.junkFood==='lot') score-=8; else if(log.junkFood==='some') score-=3;
+  if(log.screenBeforeBed==='1hr+') score-=7; else if(log.screenBeforeBed==='30-60') score-=4;
+  // Positive habits
+  if(log.meditated) score+=6+(Math.min(log.meditationMins||10,30)/30)*4;
+  if(log.outdoorTime==='good') score+=5; else if(log.outdoorTime==='short') score+=2;
+  if(log.supplements) score+=3;
+  if(log.coldShower) score+=4;
+  if(log.socialTime==='good') score+=4; else if(log.socialTime==='some') score+=2;
+  if(log.intermittentFasting) score+=2;
+  if(log.noJunkFood) score+=3;
+  // Symptoms drag
+  const avgSym=Object.values(log.symptoms||{}).reduce((a,v)=>a+v,0)/(Object.keys(log.symptoms||{}).length||1);
+  score-=(avgSym-2)*4;
+  return Math.round(clamp(score,0,100));
+}
+
+function wsGrade(score){
+  if(score>=90) return {label:'Excellent',color:'#22c55e'};
+  if(score>=75) return {label:'Good',color:'#84cc16'};
+  if(score>=60) return {label:'Fair',color:'var(--gold)'};
+  if(score>=40) return {label:'Low',color:'var(--amber)'};
+  return {label:'Poor',color:'var(--red)'};
+}
+
+// ═══════════════════════════════════════════════
+// SEED DATA (expanded habits)
+// ═══════════════════════════════════════════════
+function emptyLog(d){
+  return {
+    date:d, symptoms:{}, sleep:7, meals:3,
+    skippedBreakfast:false, lateCaffeine:false,
+    stress:2, movement:30, water:'ok', mood:3, notes:'',
+    smoked:false, smokeCount:0,
+    alcohol:'none',
+    meditated:false, meditationMins:0,
+    screenBeforeBed:'none',
+    outdoorTime:'none',
+    supplements:false, coldShower:false,
+    junkFood:'none', noJunkFood:false,
+    socialTime:'none', intermittentFasting:false,
+    poorPosture:false, workFromBed:false,
+    energyDrink:false, skippedMeds:false,
+  };
+}
+
+function seedData(symptoms){
+  const logs=[];
+  for(let i=28;i>=1;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const date=d.toISOString().split('T')[0];
+    const log=emptyLog(date);
+    log.sleep=Math.round((4.5+Math.random()*5.5)*2)/2;
+    log.stress=1+Math.floor(Math.random()*5);
+    log.movement=[0,0,15,30,45,60][Math.floor(Math.random()*6)];
+    log.skippedBreakfast=Math.random()<0.35;
+    log.lateCaffeine=Math.random()<0.40;
+    log.meals=[1,2,2,3,3][Math.floor(Math.random()*5)];
+    log.water=['poor','ok','ok','ok','good','great'][Math.floor(Math.random()*6)];
+    log.mood=1+Math.floor(Math.random()*5);
+    log.smoked=Math.random()<0.22;
+    log.smokeCount=log.smoked?(1+Math.floor(Math.random()*10)):0;
+    log.alcohol=['none','none','none','light','light','heavy'][Math.floor(Math.random()*6)];
+    log.meditated=Math.random()<0.28;
+    log.meditationMins=log.meditated?(5+Math.floor(Math.random()*25)):0;
+    log.screenBeforeBed=['none','none','30-60','30-60','1hr+'][Math.floor(Math.random()*5)];
+    log.outdoorTime=['none','none','short','short','good'][Math.floor(Math.random()*5)];
+    log.supplements=Math.random()<0.45;
+    log.coldShower=Math.random()<0.18;
+    log.junkFood=['none','none','some','some','lot'][Math.floor(Math.random()*5)];
+    log.socialTime=['none','some','some','good'][Math.floor(Math.random()*4)];
+    log.energyDrink=Math.random()<0.15;
+    log.poorPosture=Math.random()<0.35;
+    log.workFromBed=Math.random()<0.20;
+    const syms={};
+    symptoms.forEach(s=>{
+      let v=1+Math.floor(Math.random()*2);
+      if((s==='Brain Fog'||s==='Poor Focus')&&log.sleep<6.5) v+=2;
+      if((s==='Brain Fog'||s==='Low Energy')&&log.skippedBreakfast) v+=1;
+      if((s==='Anxiety'||s==='Irritability')&&log.stress>=4) v+=2;
+      if(s==='Restless Sleep'&&log.lateCaffeine) v+=2;
+      if(s==='Restless Sleep'&&log.screenBeforeBed==='1hr+') v+=2;
+      if(s==='Restless Sleep'&&log.stress>=4) v+=1;
+      if(s==='Headaches'&&log.water==='poor') v+=2;
+      if(s==='Headaches'&&log.energyDrink) v+=1;
+      if(s==='Muscle Tension'&&(log.stress>=4||log.poorPosture)) v+=2;
+      if((s==='Fatigue'||s==='Low Energy')&&log.sleep<6) v+=2;
+      if((s==='Fatigue'||s==='Low Energy')&&log.alcohol==='heavy') v+=2;
+      if(s==='Mood Swings'&&(log.sleep<6.5||log.stress>=4)) v+=1;
+      if(s==='Anxiety'&&log.energyDrink) v+=1;
+      if(s==='Bloating'&&log.junkFood==='lot') v+=2;
+      if(s==='Nausea'&&log.alcohol==='heavy') v+=3;
+      if(s==='Nausea'&&log.smoked) v+=1;
+      if(s==='Shortness of Breath'&&log.smoked) v+=2;
+      if(s==='Joint Pain'&&log.movement===0) v+=1;
+      syms[s]=Math.min(5,Math.max(1,v));
+    });
+    log.symptoms=syms;
+    logs.push(log);
+  }
+  DB.setLogs(logs);
+}
+
+// ═══════════════════════════════════════════════
+// CORRELATIONS
+// ═══════════════════════════════════════════════
+const FACTORS=[
+  {key:'lowSleep',    label:'Sleep under 6.5h',   test:l=>l.sleep<6.5},
+  {key:'highStress',  label:'High stress day',      test:l=>l.stress>=4},
+  {key:'noMove',      label:'No exercise',           test:l=>l.movement<15},
+  {key:'skipBF',      label:'Skipped breakfast',    test:l=>l.skippedBreakfast},
+  {key:'lateCaf',     label:'Caffeine after 3pm',   test:l=>l.lateCaffeine},
+  {key:'fewMeals',    label:'Only 1 meal',           test:l=>l.meals<=1},
+  {key:'poorWater',   label:'Low water intake',     test:l=>l.water==='poor'},
+  {key:'smoked',      label:'Smoked that day',      test:l=>l.smoked},
+  {key:'heavyAlc',    label:'Heavy alcohol (3+)',   test:l=>l.alcohol==='heavy'},
+  {key:'anyAlc',      label:'Any alcohol',           test:l=>l.alcohol!=='none'},
+  {key:'noOutdoor',   label:'No outdoor time',      test:l=>l.outdoorTime==='none'},
+  {key:'screenBed',   label:'1hr+ screen before bed',test:l=>l.screenBeforeBed==='1hr+'},
+  {key:'junkLot',     label:'Lots of junk food',    test:l=>l.junkFood==='lot'},
+  {key:'energyDrink', label:'Energy drink consumed',test:l=>l.energyDrink},
+  {key:'poorPosture', label:'Poor posture day',     test:l=>l.poorPosture},
+  {key:'noSocial',    label:'No social interaction',test:l=>l.socialTime==='none'},
+  {key:'noMed',       label:'No meditation',         test:l=>!l.meditated},
+];
+
+function getCorrelations(logs){
+  const user=DB.getUser();
+  if(!user||logs.length<7) return [];
+  const res=[];
+  FACTORS.forEach(fac=>{
+    const fd=logs.filter(fac.test);
+    if(fd.length<3) return;
+    user.symptoms.forEach(sym=>{
+      const high=l=>(l.symptoms[sym]||0)>=3;
+      const base=logs.filter(high).length/logs.length;
+      if(base===0||base===1) return;
+      const cond=fd.filter(high).length/fd.length;
+      const lift=(cond-base)/Math.max(0.01,1-base);
+      const score=Math.round(Math.max(0,Math.min(99,lift*100)));
+      if(score>=22) res.push({factor:fac.label,key:fac.key,symptom:sym,score,n:fd.length,total:logs.length});
+    });
+  });
+  return res.sort((a,b)=>b.score-a.score);
+}
+
+// ═══════════════════════════════════════════════
+// ADVICE DATABASE
+// ═══════════════════════════════════════════════
+const ADVICE={
+  lowSleep:{
+    impact:'high', emoji:'😴',
+    title:'Extend your sleep window',
+    why:'Sleep deprivation compounds over days — even losing 30 min a night for a week adds up to a full night lost. Your brain fog, mood, and energy all suffer measurably.',
+    steps:[
+      'Set a phone alarm 45 min before your target bedtime — not a wake alarm, a sleep alarm',
+      'Lower bedroom temperature to 18–20°C (research shows this is optimal for sleep onset)',
+      'Avoid screens 30 min before bed, or use blue light blocking mode from 9pm',
+      'If you struggle falling asleep, try box breathing: 4 sec in, 4 hold, 4 out, 4 hold'
+    ],
+    difficulty:'Medium', timeframe:'3–5 days'
+  },
+  highStress:{
+    impact:'high', emoji:'😤',
+    title:'Build a daily stress discharge routine',
+    why:'Chronic stress elevates cortisol, which disrupts sleep, digestion, immunity, and mood. A 10-minute intentional decompression each day is more effective than a long weekend reset.',
+    steps:[
+      'Identify your top 3 stressors today — write them down. Unexpressed stress stays in your body longer',
+      'Add one 10-minute walk after your most stressful activity of the day',
+      'End work with a "shutdown ritual" — close tabs, write tomorrow\'s top task, say "shutdown complete"',
+      'Try 5 min of diaphragmatic breathing before sleep (slow exhale longer than inhale)'
+    ],
+    difficulty:'Hard', timeframe:'7–14 days'
+  },
+  noMove:{
+    impact:'high', emoji:'🏃',
+    title:'Add a minimum movement baseline',
+    why:'Sedentary days spike inflammatory markers and reduce endorphins, directly worsening fatigue, joint pain, and low mood. Even a 15-minute walk changes your physiology within hours.',
+    steps:[
+      'Start with a non-negotiable 15-minute walk — even in place or around your building',
+      'Set a 45-minute timer while working: stand and move for 2 min each time it rings',
+      'Pair movement with something you already do — 10 squats while coffee brews, walk during calls',
+      'Track just the days you moved, not the duration — consistency beats intensity for beginners'
+    ],
+    difficulty:'Easy', timeframe:'1–3 days'
+  },
+  skipBF:{
+    impact:'med', emoji:'🍳',
+    title:'Eat within 90 minutes of waking',
+    why:'Skipping breakfast keeps cortisol elevated into the afternoon, which drives brain fog, irritability, and energy crashes. You don\'t need a big meal — even a small protein-rich snack resets the pattern.',
+    steps:[
+      'Keep something ready to eat within arm\'s reach in the morning: nuts, boiled eggs, a banana',
+      'If you\'re not hungry in the morning, you might be eating too late at night — move dinner 30 min earlier',
+      'Protein + fat in the morning (eggs, yoghurt, peanut butter) is more stable than carbs alone',
+      'Track how you feel on days you eat breakfast vs skip — the pattern will convince you'
+    ],
+    difficulty:'Easy', timeframe:'3–5 days'
+  },
+  lateCaf:{
+    impact:'med', emoji:'☕',
+    title:'Cut caffeine before 2pm',
+    why:'Caffeine\'s half-life is 5–7 hours. A 4pm coffee still has half its caffeine in your system at 10pm, blocking adenosine (your sleep pressure) and fragmenting your sleep even if you fall asleep quickly.',
+    steps:[
+      'Move your last coffee or tea to before 2pm this week and track your sleep quality',
+      'Replace afternoon coffee with a walk, cold water with lemon, or a decaf option',
+      'If you need afternoon caffeine to function, the underlying issue is probably poor sleep — fix that first',
+      'Matcha gives L-theanine + caffeine, which is gentler — but still keep it before 2pm'
+    ],
+    difficulty:'Easy', timeframe:'3–5 days'
+  },
+  fewMeals:{
+    impact:'med', emoji:'🍽️',
+    title:'Eat at least 2 proper meals daily',
+    why:'Undereating stresses your body into a low-energy conservation mode. Blood sugar instability from infrequent eating directly causes brain fog, anxiety, and irritability.',
+    steps:[
+      'Even if you\'re not hungry, eat something small every 4–5 hours to maintain blood sugar',
+      'Prep something easy in advance — leftover rice, daal, fruit with nuts — no cooking needed',
+      'Identify why you\'re eating only once: too busy, not hungry, or skipping intentionally (if fasting, that\'s different)',
+      'Drink water before each meal — thirst is often confused with lack of hunger'
+    ],
+    difficulty:'Easy', timeframe:'1–2 days'
+  },
+  poorWater:{
+    impact:'med', emoji:'💧',
+    title:'Hit at least 2.5L of water daily',
+    why:'Even mild dehydration (1–2%) measurably reduces cognitive function, causes headaches, and increases fatigue. Your brain is 75% water — it\'s the most sensitive organ to dehydration.',
+    steps:[
+      'Fill a 1L bottle at the start of each day and aim to finish it twice',
+      'Drink a glass of water as the very first thing you do each morning — before phone, before coffee',
+      'Set a water reminder on your phone for every 2 hours',
+      'If you dislike plain water: add cucumber, lemon, or mint — it makes a real difference'
+    ],
+    difficulty:'Easy', timeframe:'1–2 days'
+  },
+  smoked:{
+    impact:'high', emoji:'🚭',
+    title:'Reduce smoking — start with one fewer per day',
+    why:'Nicotine spikes dopamine temporarily but drops it below baseline within 30 min, creating a cycle that worsens anxiety, mood instability, and fatigue. Each cigarette also reduces oxygen delivery to the brain for 2–4 hours.',
+    steps:[
+      'Don\'t try to quit all at once — reduce by 1 cigarette per day for 7 days first',
+      'Identify your trigger moments (stress, after meals, boredom) and replace with a substitute: gum, a walk, deep breaths',
+      'Delay your first cigarette each day by 30 minutes — this alone reduces dependence significantly',
+      'Track your count in Zorva daily — the data itself will motivate you',
+      'Tell one person you\'re reducing — accountability doubles success rates'
+    ],
+    difficulty:'Hard', timeframe:'2–4 weeks'
+  },
+  heavyAlc:{
+    impact:'high', emoji:'🍺',
+    title:'Reduce heavy drinking days',
+    why:'Alcohol suppresses REM sleep even in small amounts, meaning you get quantity but poor quality rest. Heavy drinking also depletes B vitamins, increases inflammation, and significantly worsens next-day anxiety (\"hangxiety\").',
+    steps:[
+      'Replace the first drink with a sparkling water + lime — the ritual of it helps more than you\'d expect',
+      'Set a personal rule: maximum 2 drinks on any given night, zero on 4+ days per week',
+      'Identify what triggers heavy nights: social pressure, stress, boredom. Address the trigger, not the drink',
+      'Eat a proper meal before drinking — it slows absorption and reduces total consumption',
+      'Track your sleep quality the day after drinking — the data will show you exactly what it costs you'
+    ],
+    difficulty:'Hard', timeframe:'1–2 weeks'
+  },
+  anyAlc:{
+    impact:'med', emoji:'🍷',
+    title:'Try 3 alcohol-free days this week',
+    why:'Even 1–2 drinks disrupts the final third of your sleep cycle, which is when you get your most restorative REM sleep. Three alcohol-free days lets your sleep quality noticeably recover.',
+    steps:[
+      'Pick 3 specific days this week and commit to them in advance',
+      'Find an alcohol-free drink you actually enjoy for social situations',
+      'Notice how you feel the morning after alcohol-free nights compared to others — log it in Zorva'
+    ],
+    difficulty:'Medium', timeframe:'3–5 days'
+  },
+  noOutdoor:{
+    impact:'med', emoji:'☀️',
+    title:'Get outside for at least 20 minutes daily',
+    why:'Sunlight in the morning resets your circadian rhythm, boosts serotonin production, and reduces cortisol. Even on cloudy days, outdoor light is 10x brighter than indoor lighting.',
+    steps:[
+      'Build outdoor time into an existing habit: walk while on your first phone call, eat lunch outside',
+      'Morning light (within 2 hours of waking) has the strongest effect on mood and sleep',
+      'If it\'s impossible to go outside: sit near a window with blinds open — it\'s better than nothing',
+      'Track days you went outside vs stayed in — your mood score will tell the story'
+    ],
+    difficulty:'Easy', timeframe:'1–3 days'
+  },
+  screenBed:{
+    impact:'high', emoji:'📱',
+    title:'Remove screens 45 min before bed',
+    why:'Blue light from phones suppresses melatonin production by up to 50%, delaying sleep onset by 90+ minutes. More than the light, mental stimulation from content (social media, news) keeps your nervous system in a high-alert state.',
+    steps:[
+      'Plug your phone charger outside the bedroom — this forces you to break the bedtime scroll',
+      'Replace the phone with a physical book, podcast, or audiobook — even 10 min helps',
+      'Enable "Bedtime Mode" on your phone to auto-silence and dim the screen from 9:30pm',
+      'If you must use your phone, switch to grayscale mode — it makes content far less engaging'
+    ],
+    difficulty:'Medium', timeframe:'3–5 days'
+  },
+  junkLot:{
+    impact:'med', emoji:'🍔',
+    title:'Replace one junk food habit daily',
+    why:'Ultra-processed foods cause blood sugar spikes and crashes that directly cause fatigue, brain fog, and mood swings. They also displace nutritious food that your brain depends on to manage stress and produce neurotransmitters.',
+    steps:[
+      'Don\'t try to eliminate junk food — replace it. Keep one healthy snack visible at home',
+      'Eat junk food only after a proper meal — never on an empty stomach',
+      'Identify your peak junk-food time (usually 3–5pm or after 10pm) and prepare a substitute for that window',
+      'Add one green vegetable to one meal per day. That\'s it. Build from there'
+    ],
+    difficulty:'Medium', timeframe:'1–2 weeks'
+  },
+  energyDrink:{
+    impact:'med', emoji:'⚡',
+    title:'Cut energy drinks — they\'re worsening your symptoms',
+    why:'Energy drinks contain 150–300mg of caffeine plus stimulants like taurine and B vitamins in high doses. The crash 3–4 hours later causes anxiety, headaches, and irritability — worse than the fatigue they temporarily masked.',
+    steps:[
+      'Swap for a black coffee or green tea — you get caffeine without the crash-inducing additives',
+      'If you\'re reaching for energy drinks from fatigue, the root cause is likely poor sleep or skipped meals — fix those first',
+      'If you like the fizz: sparkling water with lemon gives the sensation without the stimulants',
+      'Taper down — don\'t go cold turkey if you drink them daily (caffeine withdrawal causes headaches)'
+    ],
+    difficulty:'Medium', timeframe:'3–7 days'
+  },
+  poorPosture:{
+    impact:'low', emoji:'🪑',
+    title:'Fix your sitting posture',
+    why:'Poor posture compresses your diaphragm (reducing breathing quality), strains your neck and upper back, and can contribute to headaches, muscle tension, and fatigue — especially on long work days.',
+    steps:[
+      'Set your screen at eye level — this alone fixes most neck strain',
+      'Use a rolled towel or small pillow behind your lower back if your chair doesn\'t support it',
+      'Set a posture reminder every 30 min: shoulders back, feet flat, screen at eye level',
+      '10 chin tucks per day (gently pull chin back, hold 5 sec) are extremely effective for neck tension'
+    ],
+    difficulty:'Easy', timeframe:'1–3 days'
+  },
+  noSocial:{
+    impact:'low', emoji:'👥',
+    title:'Build in one meaningful social interaction daily',
+    why:'Social isolation elevates cortisol and suppresses serotonin. Even brief positive interactions — a real conversation, not just texting — measurably improve mood and reduce anxiety.',
+    steps:[
+      'It doesn\'t have to be in person: a 10-min call with a friend is enough',
+      'Identify one person you could check in with today — reach out proactively',
+      'Even brief small talk (with a shopkeeper, colleague, neighbour) counts and helps more than you\'d expect',
+      'If you feel too drained to socialise, start with 5-min micro-interactions and build gradually'
+    ],
+    difficulty:'Easy', timeframe:'1–2 days'
+  },
+  noMed:{
+    impact:'low', emoji:'🧘',
+    title:'Try 5 minutes of daily meditation',
+    why:'Even 5 minutes of focused breathing reduces cortisol, improves attention, and builds emotional regulation over time. The benefits compound — 30 consecutive days of short sessions outperform occasional hour-long ones.',
+    steps:[
+      'Start with just 5 minutes using the 4-7-8 technique: inhale 4, hold 7, exhale 8',
+      'Do it at the same time every day — immediately after brushing teeth in the morning works well',
+      'Use a free app like Insight Timer for guided sessions if unguided feels too difficult',
+      'Don\'t judge whether you\'re "doing it right" — the attempt itself is the benefit'
+    ],
+    difficulty:'Easy', timeframe:'7–14 days'
+  },
+};
+
+function getRecommendations(logs){
+  const corr=getCorrelations(logs);
+  const seen=new Set();
+  return corr
+    .filter(c=>ADVICE[c.key]&&!seen.has(c.key)&&seen.add(c.key))
+    .slice(0,8)
+    .map(c=>({...c,...ADVICE[c.key]}));
+}
+
+// ═══════════════════════════════════════════════
+// HABIT IMPACT (positive correlation: doing habit → worse symptoms? negative → better)
+// ═══════════════════════════════════════════════
+function getHabitImpact(logs){
+  const habits=[
+    {label:'Meditation',      check:l=>l.meditated,   positive:true},
+    {label:'Exercise 30min+', check:l=>l.movement>=30, positive:true},
+    {label:'Outdoor time',    check:l=>l.outdoorTime!=='none', positive:true},
+    {label:'Good water',      check:l=>l.water==='good'||l.water==='great', positive:true},
+    {label:'Slept 7.5h+',    check:l=>l.sleep>=7.5,  positive:true},
+    {label:'Cold shower',     check:l=>l.coldShower,  positive:true},
+    {label:'Supplements',     check:l=>l.supplements, positive:true},
+    {label:'Smoked',          check:l=>l.smoked,      positive:false},
+    {label:'Heavy alcohol',   check:l=>l.alcohol==='heavy', positive:false},
+    {label:'Energy drink',    check:l=>l.energyDrink, positive:false},
+    {label:'Lots of junk food',check:l=>l.junkFood==='lot', positive:false},
+    {label:'Screen before bed',check:l=>l.screenBeforeBed==='1hr+', positive:false},
+  ];
+  return habits.map(h=>{
+    const on=logs.filter(h.check);
+    const off=logs.filter(l=>!h.check(l));
+    if(on.length<2||off.length<2) return null;
+    const avgOn=on.reduce((a,l)=>a+Object.values(l.symptoms||{}).reduce((s,v)=>s+v,0)/(Object.keys(l.symptoms||{}).length||1),0)/on.length;
+    const avgOff=off.reduce((a,l)=>a+Object.values(l.symptoms||{}).reduce((s,v)=>s+v,0)/(Object.keys(l.symptoms||{}).length||1),0)/off.length;
+    const delta=parseFloat((avgOn-avgOff).toFixed(1));
+    return {...h, delta, beneficial: h.positive ? delta<0 : delta>0};
+  }).filter(Boolean).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+}
+
+// ═══════════════════════════════════════════════
+// ROUTER + SHELL
+// ═══════════════════════════════════════════════
+function go(page){
+  ({landing:showLanding,ob1:showOb1,ob2:showOb2,ob3:showOb3,
+    dash:showDash,log:showLog,ins:showIns,plan:showPlan,hist:showHist})[page]?.();
+}
+
+function shell(title,body,active){
+  const nb=(id,lbl,svg)=>
+    `<button class="nb ${active===id?'active':''} ${id==='log'?'lognb':''}" data-go="${id}">
+      <svg viewBox="0 0 24 24">${svg}</svg>
+      <span class="nl">${lbl}</span>
+    </button>`;
+  render(`
+    <div class="topbar">
+      <div class="logo-z">Z</div>
+      <div class="pg-title">${title}</div>
+      <button class="top-btn" id="settings-btn">···</button>
+    </div>
+    <div class="view with-nav" id="mv">${body}</div>
+    <nav class="botnav">
+      ${nb('dash','Home','<path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>')}
+      ${nb('log','Log','<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>')}
+      ${nb('ins','Insights','<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>')}
+      ${nb('plan','Plan','<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>')}
+      ${nb('hist','History','<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>')}
+    </nav>`);
+  document.getElementById('settings-btn').addEventListener('click',openSettings);
+  document.querySelectorAll('.nb[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+}
+
+// ═══════════════════════════════════════════════
+// LANDING
+// ═══════════════════════════════════════════════
+function showLanding(){
+  render(`<div class="land-wrap">
+    <div class="land-hero">
+      <div class="lg"></div><div class="lorb"></div>
+      <div class="land-badge"><div class="bdot"></div>Free to start · No signup needed</div>
+      <div class="land-h1">Why do you feel<br>the way you <em>feel?</em></div>
+      <div class="land-sub">Zorva tracks your daily patterns — sleep, stress, habits, diet, substances — and tells you exactly what's driving your symptoms. No generic advice. Just your data, explained.</div>
+      <div class="land-acts">
+        <button class="btn btn-gold btn-w" id="s1" style="padding:16px">Start Free — Takes 2 Minutes</button>
+        <button class="btn btn-out btn-w" id="sc" style="padding:16px">See How It Works ↓</button>
+      </div>
+    </div>
+    <div class="land-more" id="how">
+      <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:12px">// Sample insight</div>
+      <div class="prev-card">
+        <div style="font-family:'Playfair Display',serif;font-size:.93rem;font-style:italic;line-height:1.6">"Your brain fog correlates 81% with nights you slept under 6.5h and skipped breakfast."</div>
+        <div style="display:flex;gap:16px;margin-top:14px">
+          <div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:var(--gold)">81%</div><div style="font-family:'DM Mono',monospace;font-size:.56rem;color:var(--mu)">CORRELATION</div></div>
+          <div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:var(--gold)">23d</div><div style="font-family:'DM Mono',monospace;font-size:.56rem;color:var(--mu)">OF DATA</div></div>
+          <div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:var(--gold)">High</div><div style="font-family:'DM Mono',monospace;font-size:.56rem;color:var(--mu)">CONFIDENCE</div></div>
+        </div>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:14px">// What Zorva tracks</div>
+      ${[['Symptoms','Brain fog, anxiety, fatigue, headaches, 10+ more'],
+         ['Sleep','Hours, quality, and screen time before bed'],
+         ['Stress','Daily stress level + meditation & recovery'],
+         ['Habits','Smoking, alcohol, caffeine, supplements, exercise'],
+         ['Diet','Meals, water, breakfast, junk food, fasting'],
+         ['Lifestyle','Outdoor time, social time, posture, cold showers']].map(([t,d])=>
+        `<div class="how-step"><div style="font-size:.9rem;margin-right:4px">→</div><div><div class="how-t">${t}</div><div class="how-d">${d}</div></div></div>`).join('')}
+      <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:16px 0 14px">// How it works</div>
+      <div class="how-step"><div class="how-n">01</div><div><div class="how-t">Log in 60 seconds daily</div><div class="how-d">A comprehensive but quick check-in across all the areas that affect how you feel.</div></div></div>
+      <div class="how-step"><div class="how-n">02</div><div><div class="how-t">Zorva finds your patterns</div><div class="how-d">Our engine calculates statistical correlations between your habits and your symptoms — specific to you.</div></div></div>
+      <div class="how-step"><div class="how-n">03</div><div><div class="how-t">Get a personalised plan</div><div class="how-d">Actionable habit changes ranked by impact, with science-backed reasons and step-by-step instructions.</div></div></div>
+      <button class="btn btn-gold btn-w" id="s2" style="padding:16px;margin-top:8px">Get Started Free</button>
+      <div class="land-note">No credit card · Data stays on your device · Cancel anytime</div>
+    </div>
+  </div>`);
+  document.getElementById('s1').addEventListener('click',()=>go('ob1'));
+  document.getElementById('s2').addEventListener('click',()=>go('ob1'));
+  document.getElementById('sc').addEventListener('click',()=>document.getElementById('how').scrollIntoView({behavior:'smooth'}));
+}
+
+// ═══════════════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════════════
+const ALL_SYMS=['Brain Fog','Low Energy','Anxiety','Headaches','Bloating','Mood Swings','Restless Sleep','Poor Focus','Muscle Tension','Fatigue','Irritability','Nausea','Joint Pain','Dry Skin','Shortness of Breath','Heart Palpitations','Back Pain','Dizziness','Skin Breakouts','Digestive Issues'];
+
+function showOb1(){
+  render(`<div class="ob-wrap">
+    <div class="ob-logo">Zorva</div>
+    <div class="prog"><div class="prog-fill" style="width:33%"></div></div>
+    <div class="ob-step">Step 1 of 3</div>
+    <div class="ob-title">What should<br>we call <em>you?</em></div>
+    <div class="ob-sub">Your personal health space. Everything stays on your device — nothing is ever sent anywhere.</div>
+    <label class="ob-lbl">Your first name</label>
+    <input class="ob-input" id="ob-name" type="text" placeholder="e.g. Priya" maxlength="30" autocomplete="off">
+    <div class="ob-err" id="ob-err"></div>
+    <div class="spacer"></div>
+    <button class="btn btn-gold btn-w" id="n1" style="padding:16px;margin-top:16px">Continue →</button>
+    <div style="height:8px"></div>
+  </div>`);
+  const inp=document.getElementById('ob-name');
+  const err=document.getElementById('ob-err');
+  inp.value=S.obName; setTimeout(()=>inp.focus(),100);
+  const next=()=>{
+    const v=inp.value.trim();
+    if(!v){ inp.classList.add('err'); err.textContent='Please enter your name'; return; }
+    inp.classList.remove('err'); err.textContent=''; S.obName=v; go('ob2');
+  };
+  document.getElementById('n1').addEventListener('click',next);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') next(); });
+}
+
+function showOb2(){
+  render(`<div class="ob-wrap">
+    <div class="ob-logo">Zorva</div>
+    <div class="prog"><div class="prog-fill" style="width:66%"></div></div>
+    <div class="ob-step">Step 2 of 3</div>
+    <div class="ob-title">What do you want<br>to <em>track?</em></div>
+    <div class="ob-sub">Pick 3–8 symptoms you regularly experience. Choose honestly — the more accurate this is, the better your insights.</div>
+    <div class="sym-grid" id="sg">
+      ${ALL_SYMS.map(s=>`<button class="sp ${S.obSymptoms.includes(s)?'on':''}" data-sym="${s}">${s}</button>`).join('')}
+    </div>
+    <div class="ob-err" id="ob-err" style="margin-top:10px"></div>
+    <div class="spacer"></div>
+    <div id="cnt" style="font-family:'DM Mono',monospace;font-size:.66rem;color:var(--mu);margin-bottom:10px">${S.obSymptoms.length} selected (pick 3–8)</div>
+    <button class="btn btn-gold btn-w" id="n2" style="padding:16px">Continue →</button>
+    <div style="height:8px"></div>
+  </div>`);
+  const cnt=document.getElementById('cnt'), err=document.getElementById('ob-err');
+  document.getElementById('sg').addEventListener('click',e=>{
+    const btn=e.target.closest('.sp'); if(!btn) return;
+    const sym=btn.dataset.sym, idx=S.obSymptoms.indexOf(sym);
+    if(idx>=0){ S.obSymptoms.splice(idx,1); btn.classList.remove('on'); }
+    else{ S.obSymptoms.push(sym); btn.classList.add('on'); }
+    cnt.textContent=S.obSymptoms.length+' selected (pick 3–8)';
+    cnt.style.color=''; err.textContent='';
+  });
+  document.getElementById('n2').addEventListener('click',()=>{
+    if(S.obSymptoms.length<3){ err.textContent='Pick at least 3 symptoms'; cnt.style.color='var(--red)'; return; }
+    if(S.obSymptoms.length>8){ err.textContent='Maximum 8 — unselect some'; cnt.style.color='var(--red)'; return; }
+    go('ob3');
+  });
+}
+
+function showOb3(){
+  render(`<div class="ob-wrap" style="align-items:center;justify-content:center;text-align:center">
+    <div style="font-size:2.8rem;margin-bottom:16px">🌀</div>
+    <div class="ob-title" style="text-align:center;font-size:1.6rem">You're all set,<br><em>${S.obName}.</em></div>
+    <div class="ob-sub" style="text-align:center;max-width:320px;margin:12px auto 20px">
+      We've loaded 28 days of demo data across all habits so you can see Zorva fully working right now. Log today to start building your real picture.
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:28px">
+      ${S.obSymptoms.map(s=>`<span class="pill gold">${s}</span>`).join('')}
+    </div>
+    <button class="btn btn-gold btn-w" id="lb" style="padding:16px;max-width:320px">Open Zorva →</button>
+    <div style="height:8px"></div>
+  </div>`);
+  document.getElementById('lb').addEventListener('click',()=>{
+    DB.setUser({name:S.obName,symptoms:[...S.obSymptoms],joinDate:today(),plan:'free'});
+    seedData([...S.obSymptoms]);
+    go('dash');
+  });
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+function showDash(){
+  const user=DB.getUser(), logs=DB.getLogs(), td=DB.getTodayLog();
+  const corr=getCorrelations(logs), top=corr[0];
+  const h=new Date().getHours();
+  const greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+
+  let streak=0;
+  for(let i=0;i<60;i++){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().split('T')[0];
+    if(logs.find(l=>l.date===ds)) streak++;
+    else if(i===0&&!td) continue;
+    else break;
+  }
+  const l7=logs.slice(0,7);
+  const avgSleep=l7.length?(l7.reduce((a,l)=>a+l.sleep,0)/l7.length).toFixed(1):'--';
+  const todayWs=td?calcWellnessScore(td):null;
+  const wsG=todayWs!=null?wsGrade(todayWs):null;
+
+  // 7-day wellness bars
+  const weekBars=l7.map((l,i)=>{
+    const s=calcWellnessScore(l);
+    const g=wsGrade(s);
+    return `<div class="week-cell">
+      <div class="week-cell-day">${fmtDay(l.date).slice(0,2)}</div>
+      <div class="week-cell-bar" style="height:${Math.max(4,s*0.4)}px;background:${g.color}"></div>
+      <div class="week-cell-score">${s}</div>
+    </div>`;
+  }).join('');
+
+  const banner=td
+    ?`<div class="tbanner done">
+        <div class="tbtxt"><strong>✓ Logged today</strong><p>Sleep ${td.sleep}h · Mood ${td.mood}/5 · Wellness ${todayWs||'--'}/100</p></div>
+        <button class="tb-act btn-out" id="edt" style="border:1px solid var(--gdim)">Edit</button>
+       </div>`
+    :`<div class="tbanner pend">
+        <div class="tbtxt"><strong>Log today's check-in</strong><p>Takes under 60 seconds</p></div>
+        <button class="tb-act btn-gold" id="lgn">Log Now</button>
+       </div>`;
+
+  const insHtml=top
+    ?`<div class="ins-card">
+        <div class="card-lbl">// Top insight — ${logs.length} days analysed</div>
+        <div class="ins-pct">${top.score}<span style="font-size:1rem;color:var(--mu)">%</span></div>
+        <div class="ins-txt">"${top.symptom} is ${top.score}% more likely when you ${top.factor.toLowerCase()}."</div>
+        <div class="ins-sub">${top.n} matching days · Tap Insights for all patterns</div>
+       </div>`
+    :`<div class="card gold-top"><div class="card-lbl">// Insight</div><p style="color:var(--mu);font-size:.84rem">Log a few more days to unlock your first pattern.</p></div>`;
+
+  const body=`
+    <div class="greet">
+      <div class="greet-time">${greet}</div>
+      <div class="greet-name"><em>${user.name}</em></div>
+    </div>
+    ${banner}
+    <div class="stats-row">
+      <div class="stat-box"><div class="sv-num">${streak}</div><div class="sv-lbl">Day Streak</div></div>
+      <div class="stat-box"><div class="sv-num">${avgSleep}</div><div class="sv-lbl">Avg Sleep</div></div>
+      <div class="stat-box"><div class="sv-num" style="color:${wsG?wsG.color:'var(--gold)'}">${todayWs!=null?todayWs:'--'}</div><div class="sv-lbl">Today's Score</div></div>
+    </div>
+
+    ${l7.length>=3?`
+    <div class="sh"><h3>Last 7 Days</h3></div>
+    <div class="week-grid">${weekBars}</div>`:''}
+
+    <div class="sh"><h3>Top Insight</h3><a id="ia">All insights →</a></div>
+    ${insHtml}
+
+    <div class="sh"><h3>Your Recovery Plan</h3><a id="pa">Full plan →</a></div>
+    ${top&&ADVICE[top.key]?`<div class="card gold-top">
+      <div class="card-lbl">// Priority #1</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;margin-bottom:6px">${ADVICE[top.key].title}</div>
+      <div style="font-size:.82rem;color:var(--mu);line-height:1.55">${ADVICE[top.key].why.slice(0,120)}…</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <span class="pill ${ADVICE[top.key].impact==='high'?'red':ADVICE[top.key].impact==='med'?'gold':'green'}">${ADVICE[top.key].impact} impact</span>
+        <span class="pill">${ADVICE[top.key].timeframe}</span>
+        <span class="pill">${ADVICE[top.key].difficulty}</span>
+      </div>
+    </div>`:
+    `<div class="card gold-top"><p style="color:var(--mu);font-size:.83rem">Keep logging — your personalised plan appears after 7 days of data.</p></div>`}
+
+    <div class="sh"><h3>Tracking</h3></div>
+    <div style="display:flex;flex-wrap:wrap;padding:0 14px 14px">${user.symptoms.map(s=>`<span class="pill gold">${s}</span>`).join('')}</div>
+
+    <div class="sh"><h3>Recent Logs</h3><a id="ha">All →</a></div>
+    ${logs.slice(0,3).map(l=>histRow(l,user)).join('')}
+    <div style="height:8px"></div>`;
+
+  shell('Dashboard',body,'dash');
+  document.getElementById('lgn')?.addEventListener('click',()=>go('log'));
+  document.getElementById('edt')?.addEventListener('click',()=>go('log'));
+  document.getElementById('ia')?.addEventListener('click',()=>go('ins'));
+  document.getElementById('pa')?.addEventListener('click',()=>go('plan'));
+  document.getElementById('ha')?.addEventListener('click',()=>go('hist'));
+}
+
+// ═══════════════════════════════════════════════
+// LOG VIEW — FULL EXPANDED
+// ═══════════════════════════════════════════════
+function showLog(){
+  const user=DB.getUser(), ex=DB.getTodayLog();
+  if(!S.logData.date||S.logData.date!==today()){
+    S.logData=ex?{...ex,symptoms:{...ex.symptoms}}:emptyLog(today());
+    user.symptoms.forEach(s=>{ if(!S.logData.symptoms[s]) S.logData.symptoms[s]=1; });
+  }
+  const L=S.logData;
+
+  const body=`
+    <div style="padding:14px 14px 6px">
+      <div style="font-family:'DM Mono',monospace;font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)">${fmtL(today())}</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-top:2px">How are you today?</div>
+    </div>
+
+    <!-- MOOD -->
+    <div style="margin:12px 14px 0">
+      <div class="fl">Overall mood <span id="lbl-mood">${L.mood}/5</span></div>
+      <div class="sev-row" id="mood-row">
+        ${['😞','😕','😐','🙂','😊'].map((e,i)=>`<button class="sv ${L.mood===i+1?'on':''}" data-v="${i+1}">${e}</button>`).join('')}
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-section">// Sleep</div>
+
+    <div class="fg" style="margin-top:8px">
+      <div class="fl">Hours of sleep <span id="lbl-sleep">${L.sleep}h</span></div>
+      <input type="range" id="sl-sleep" min="3" max="12" step="0.5" value="${L.sleep}" style="--p:${pct(L.sleep,3,9)}">
+      <div class="row-hint"><span>3h</span><span>12h</span></div>
+    </div>
+    <div class="fg">
+      <div class="fl">Screen time before bed</div>
+      <div class="tog-row" id="screen-row">
+        ${['none','30-60','1hr+'].map(v=>`<button class="tog ${L.screenBeforeBed===v?'on':''} ${v==='1hr+'?'danger':''}" data-v="${v}">${v==='none'?'None':v==='30-60'?'30–60 min':'1hr+'}</button>`).join('')}
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-section">// Stress & Mind</div>
+
+    <div class="fg" style="margin-top:8px">
+      <div class="fl">Stress level <span id="lbl-stress">${L.stress}/5</span></div>
+      <input type="range" id="sl-stress" min="1" max="5" step="1" value="${L.stress}" style="--p:${pct(L.stress,1,4)}">
+      <div class="row-hint"><span>None</span><span>Extreme</span></div>
+    </div>
+    <div class="fg">
+      <div class="fl">Did you meditate? <span id="lbl-med">${L.meditated?L.meditationMins+'min':'No'}</span></div>
+      <div class="tog-row">
+        <button class="tog positive ${L.meditated?'on':''}" id="tog-med">Yes, I meditated</button>
+      </div>
+      ${L.meditated?`<div style="margin-top:8px">
+        <input type="range" id="sl-med" min="1" max="60" step="1" value="${L.meditationMins||10}" style="--p:${pct(L.meditationMins||10,1,59)}">
+        <div class="row-hint"><span>1 min</span><span>60 min</span></div>
+      </div>`:''}
+    </div>
+
+    <hr class="divider">
+    <div class="form-section">// Movement & Outdoors</div>
+
+    <div class="fg" style="margin-top:8px">
+      <div class="fl">Exercise / movement <span id="lbl-move">${L.movement}min</span></div>
+      <input type="range" id="sl-move" min="0" max="120" step="5" value="${L.movement}" style="--p:${pct(L.movement,0,120)}">
+      <div class="row-hint"><span>0</span><span>120min</span></div>
+    </div>
+    <div class="fg">
+      <div class="fl">Time outdoors / sunlight</div>
+      <div class="tog-row" id="outdoor-row">
+        ${['none','short','good'].map(v=>`<button class="tog ${L.outdoorTime===v?'on':''} ${v!=='none'?'positive':''}" data-v="${v}">${v==='none'?'None':v==='short'?'< 30 min':'30min+'}</button>`).join('')}
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-section">// Food & Drink</div>
+
+    <div class="fg" style="margin-top:8px">
+      <div class="fl">Meals today</div>
+      <div class="tog-row" id="meal-row">
+        ${['1','2','3','3+'].map((m,i)=>`<button class="tog ${L.meals===i+1?'on':''}" data-v="${i+1}">${m} ${i===0?'meal':'meals'}</button>`).join('')}
+      </div>
+    </div>
+    <div class="fg">
+      <div class="fl">Water intake</div>
+      <div class="tog-row" id="water-row">
+        ${['poor','ok','good','great'].map(w=>`<button class="tog ${L.water===w?'on':''}" data-w="${w}">${w.charAt(0).toUpperCase()+w.slice(1)}</button>`).join('')}
+      </div>
+    </div>
+    <div class="fg">
+      <div class="fl">Junk food today</div>
+      <div class="tog-row" id="junk-row">
+        ${['none','some','lot'].map(v=>`<button class="tog ${L.junkFood===v?'on':''} ${v==='lot'?'danger':v==='none'?'positive':''}" data-v="${v}">${v==='none'?'None':v==='some'?'A little':'A lot'}</button>`).join('')}
+      </div>
+    </div>
+    <div class="fg">
+      <div class="fl">Habits today</div>
+      <div class="tog-row">
+        <button class="tog ${L.skippedBreakfast?'on danger':''}" id="tog-bf">Skipped breakfast</button>
+        <button class="tog ${L.lateCaffeine?'on danger':''}" id="tog-caf">Caffeine after 3pm</button>
+        <button class="tog positive ${L.intermittentFasting?'on':''}" id="tog-if">Intermittent fasting</button>
+        <button class="tog positive ${L.noJunkFood?'on':''}" id="tog-nojunk">No junk food day</button>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-section">// Substances</div>
+
+    <div class="fg" style="margin-top:8px">
+      <div class="fl">Alcohol today</div>
+      <div class="tog-row" id="alc-row">
+        ${['none','light','heavy'].map(v=>`<button class="tog ${L.alcohol===v?'on':''} ${v!=='none'?'danger':''}" data-v="${v}">${v==='none'?'None':v==='light'?'1–2 drinks':'3+ drinks'}</button>`).join('')}
+      </div>
+    </div>
+    <div class="fg">
+      <div class="fl">Did you smoke? <span id="lbl-smoke">${L.smoked?(L.smokeCount+' cigs'):'No'}</span></div>
+      <div class="tog-row">
+        <button class="tog danger ${L.smoked?'on':''}" id="tog-smoke">Yes, I smoked</button>
+      </div>
+      ${L.smoked?`<div style="margin-top:8px">
+        <div class="fl">How many cigarettes? <span id="lbl-cigcount">${L.smokeCount||1}</span></div>
+        <input type="range" id="sl-smokes" min="1" max="30" step="1" value="${L.smokeCount||1}" style="--p:${pct(L.smokeCount||1,1,29)}">
+        <div class="row-hint"><span>1</span><span>30</span></div>
+      </div>`:''}
+    </div>
+    <div class="fg">
+      <div class="fl">Other substances</div>
+      <div class="tog-row">
+        <button class="tog danger ${L.energyDrink?'on':''}" id="tog-ed">Energy drink</button>
+        <button class="tog danger ${L.skippedMeds?'on':''}" id="tog-meds">Skipped medication</button>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-section">// Wellness Habits</div>
+
+    <div class="fg" style="margin-top:8px">
+      <div class="fl">Social interaction today</div>
+      <div class="tog-row" id="social-row">
+        ${['none','some','good'].map(v=>`<button class="tog ${L.socialTime===v?'on':''} ${v!=='none'?'positive':''}" data-v="${v}">${v==='none'?'None':v==='some'?'Some':'Lots'}</button>`).join('')}
+      </div>
+    </div>
+    <div class="fg">
+      <div class="fl">Other good habits today</div>
+      <div class="tog-row">
+        <button class="tog positive ${L.supplements?'on':''}" id="tog-supp">Took supplements</button>
+        <button class="tog positive ${L.coldShower?'on':''}" id="tog-cs">Cold shower</button>
+        <button class="tog danger ${L.poorPosture?'on':''}" id="tog-pp">Poor posture day</button>
+        <button class="tog danger ${L.workFromBed?'on':''}" id="tog-wfb">Worked from bed</button>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <div class="form-section">// Symptoms</div>
+
+    <div style="padding:0 14px 4px">
+      <div class="fl" style="margin-bottom:10px">Rate each <span style="color:var(--mu);font-size:.58rem;letter-spacing:0">(1 = mild, 5 = severe)</span></div>
+      ${user.symptoms.map(s=>`
+        <div class="sym-row">
+          <div class="sym-head" data-sym="${s}">
+            <div class="sym-head-name">${s}</div>
+            <div class="sym-head-val" id="sv_${s.replace(/\W/g,'_')}">${L.symptoms[s]||1}/5 ▾</div>
+          </div>
+          <div class="sym-body">
+            <div class="sev-row" data-sym="${s}">
+              ${[1,2,3,4,5].map(v=>`<button class="sv ${(L.symptoms[s]||1)===v?'on':''}" data-v="${v}">${v}</button>`).join('')}
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="fg" style="margin-top:12px">
+      <div class="fl">Notes (optional)</div>
+      <textarea id="log-notes" rows="3" placeholder="Anything else you noticed today…">${L.notes||''}</textarea>
+    </div>
+
+    <div style="padding:0 14px 10px">
+      <button class="btn btn-gold btn-w" style="padding:16px" id="save-btn">${ex?'Update':'Save'} Today's Log ✓</button>
+    </div>
+    <div style="height:4px"></div>`;
+
+  shell('Log Today',body,'log');
+
+  // ── SLIDER EVENTS ──
+  document.getElementById('sl-sleep').addEventListener('input',function(){
+    S.logData.sleep=parseFloat(this.value);
+    this.style.setProperty('--p',pct(S.logData.sleep,3,9));
+    document.getElementById('lbl-sleep').textContent=S.logData.sleep+'h';
+  });
+  document.getElementById('sl-stress').addEventListener('input',function(){
+    S.logData.stress=parseInt(this.value);
+    this.style.setProperty('--p',pct(S.logData.stress,1,4));
+    document.getElementById('lbl-stress').textContent=S.logData.stress+'/5';
+  });
+  document.getElementById('sl-move').addEventListener('input',function(){
+    S.logData.movement=parseInt(this.value);
+    this.style.setProperty('--p',pct(S.logData.movement,0,120));
+    document.getElementById('lbl-move').textContent=S.logData.movement+'min';
+  });
+
+  // ── MEDITATION ──
+  document.getElementById('tog-med').addEventListener('click',function(){
+    S.logData.meditated=!S.logData.meditated;
+    this.classList.toggle('on',S.logData.meditated);
+    if(!S.logData.meditated) S.logData.meditationMins=0;
+    document.getElementById('lbl-med').textContent=S.logData.meditated?(S.logData.meditationMins||10)+'min':'No';
+    // re-render meditation section
+    showLog(); // simplest approach: re-render entire log (state preserved in S.logData)
+  });
+
+  // ── TOGGLE ROWS ──
+  function togRow(id,key){
+    document.getElementById(id)?.addEventListener('click',e=>{
+      const btn=e.target.closest('.tog'); if(!btn) return;
+      const v=btn.dataset.v||btn.dataset.w;
+      S.logData[key]=v;
+      document.querySelectorAll('#'+id+' .tog').forEach(b=>b.classList.toggle('on',b===btn));
+    });
+  }
+  togRow('screen-row','screenBeforeBed');
+  togRow('outdoor-row','outdoorTime');
+  togRow('meal-row','meals');
+  togRow('water-row','water');
+  togRow('junk-row','junkFood');
+  togRow('alc-row','alcohol');
+  togRow('social-row','socialTime');
+
+  // meal-row needs parseInt
+  document.getElementById('meal-row')?.addEventListener('click',e=>{
+    const btn=e.target.closest('.tog'); if(!btn) return;
+    S.logData.meals=parseInt(btn.dataset.v);
+  });
+
+  // ── SIMPLE TOGGLES ──
+  const simpleToggles=[
+    ['tog-bf','skippedBreakfast'],['tog-caf','lateCaffeine'],['tog-if','intermittentFasting'],
+    ['tog-nojunk','noJunkFood'],['tog-ed','energyDrink'],['tog-meds','skippedMeds'],
+    ['tog-supp','supplements'],['tog-cs','coldShower'],['tog-pp','poorPosture'],['tog-wfb','workFromBed']
+  ];
+  simpleToggles.forEach(([id,key])=>{
+    document.getElementById(id)?.addEventListener('click',function(){
+      S.logData[key]=!S.logData[key];
+      this.classList.toggle('on',S.logData[key]);
+    });
+  });
+
+  // ── SMOKING ──
+  document.getElementById('tog-smoke').addEventListener('click',function(){
+    S.logData.smoked=!S.logData.smoked;
+    if(!S.logData.smoked) S.logData.smokeCount=0;
+    this.classList.toggle('on',S.logData.smoked);
+    document.getElementById('lbl-smoke').textContent=S.logData.smoked?(S.logData.smokeCount||1)+' cigs':'No';
+    showLog();
+  });
+
+  document.getElementById('sl-smokes')?.addEventListener('input',function(){
+    S.logData.smokeCount=parseInt(this.value);
+    this.style.setProperty('--p',pct(S.logData.smokeCount,1,29));
+    document.getElementById('lbl-cigcount').textContent=S.logData.smokeCount;
+    document.getElementById('lbl-smoke').textContent=S.logData.smokeCount+' cigs';
+  });
+
+  document.getElementById('sl-med')?.addEventListener('input',function(){
+    S.logData.meditationMins=parseInt(this.value);
+    this.style.setProperty('--p',pct(S.logData.meditationMins,1,59));
+    document.getElementById('lbl-med').textContent=S.logData.meditationMins+'min';
+  });
+
+  // ── MOOD ──
+  document.getElementById('mood-row').addEventListener('click',e=>{
+    const btn=e.target.closest('.sv'); if(!btn) return;
+    const v=parseInt(btn.dataset.v);
+    S.logData.mood=v;
+    document.getElementById('lbl-mood').textContent=v+'/5';
+    document.querySelectorAll('#mood-row .sv').forEach(b=>b.classList.toggle('on',parseInt(b.dataset.v)===v));
+  });
+
+  // ── SYMPTOMS ──
+  document.querySelectorAll('.sym-head').forEach(head=>{
+    head.addEventListener('click',()=>{
+      const body=head.nextElementSibling;
+      const open=body.style.display!=='block';
+      body.style.display=open?'block':'none';
+      const lbl=head.querySelector('.sym-head-val');
+      lbl.textContent=lbl.textContent.replace(/[▾▸]/,'')+(open?'▾':'▸');
+    });
+  });
+  document.querySelectorAll('.sym-body .sev-row').forEach(row=>{
+    row.addEventListener('click',e=>{
+      const btn=e.target.closest('.sv'); if(!btn) return;
+      const sym=row.dataset.sym, v=parseInt(btn.dataset.v);
+      S.logData.symptoms[sym]=v;
+      const lbl=document.getElementById('sv_'+sym.replace(/\W/g,'_'));
+      if(lbl) lbl.textContent=v+'/5 ▾';
+      row.querySelectorAll('.sv').forEach(b=>b.classList.toggle('on',parseInt(b.dataset.v)===v));
+    });
+  });
+
+  // ── SAVE ──
+  document.getElementById('save-btn').addEventListener('click',()=>{
+    S.logData.notes=document.getElementById('log-notes').value||'';
+    DB.addLog({...S.logData,symptoms:{...S.logData.symptoms}});
+    S.logData.date=null;
+    flash('Log saved ✓');
+    setTimeout(()=>go('dash'),500);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// INSIGHTS
+// ═══════════════════════════════════════════════
+function showIns(){
+  const user=DB.getUser(), logs=DB.getLogs();
+  const corr=getCorrelations(logs);
+  const isPrem=user.plan==='premium';
+  const free=corr.slice(0,4), locked=corr.slice(4);
+  const impact=getHabitImpact(logs);
+
+  const corrHtml=items=>items.map(c=>`
+    <div class="corr-item">
+      <div class="corr-top">
+        <div><div class="corr-sym">${c.symptom}</div><div class="corr-fac">← ${c.factor}</div></div>
+        <div class="corr-pct">${c.score}%</div>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" data-w="${c.score}"></div></div>
+      <div class="corr-meta">${c.n} of ${c.total} days · ${c.score>=60?'Very strong':c.score>=40?'Strong':'Moderate'} signal</div>
+    </div>`).join('');
+
+  const impactHtml=impact.slice(0,8).map(h=>{
+    const color=h.beneficial?'var(--green)':'var(--red)';
+    const sign=h.delta<0?'▲ Helps':'▼ Worsens';
+    const mag=Math.abs(h.delta).toFixed(1);
+    return `<div class="impact-row">
+      <div class="impact-name">${h.label}</div>
+      <div class="impact-right">
+        <div class="impact-val" style="color:${color}">${sign} ${mag}</div>
+        <div class="impact-dot" style="background:${color}"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  let body;
+  if(logs.length<7){
+    body=`<div class="empty">
+      <div class="empty-icon">📊</div>
+      <div class="empty-title">Not enough data yet</div>
+      <div class="empty-sub">Need at least 7 days of logs to see correlations.<br>You have <strong>${logs.length}</strong> day${logs.length===1?'':'s'} logged so far.</div>
+      <button class="btn btn-gold" id="gl" style="margin-top:20px;padding:12px 24px">Log Today</button>
+    </div>`;
+  } else {
+    body=`
+      <div style="padding:12px 14px 4px">
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)">Based on ${logs.length} days · ${corr.length} patterns found</div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-top:2px">Your Patterns</div>
+      </div>
+      ${free.length
+        ?`<div class="card gold-top"><div class="card-lbl">// Strongest correlations</div>${corrHtml(free)}</div>`
+        :`<div class="card gold-top"><p style="color:var(--mu);font-size:.84rem">No strong correlations yet — keep logging!</p></div>`}
+
+      ${isPrem&&locked.length?`<div class="card"><div class="card-lbl">// More correlations (${locked.length})</div>${corrHtml(locked)}</div>`:''}
+      ${!isPrem&&locked.length>0?`
+      <div class="lock-card">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-title">${locked.length} more pattern${locked.length===1?'':'s'} found</div>
+        <div class="lock-sub">Unlock all correlations, predictive alerts, doctor PDF reports, and your full recovery plan with Premium.</div>
+        <button class="btn btn-gold" id="upg">Upgrade to Premium — ₹499/mo</button>
+      </div>`:''}
+
+      ${impact.length>=4?`
+      <div class="sh"><h3>Habit Impact Table</h3></div>
+      <div class="card">
+        <div class="card-lbl">// Effect on your average symptom severity</div>
+        ${impactHtml}
+        <div style="display:flex;gap:16px;margin-top:12px;font-family:'DM Mono',monospace;font-size:.6rem;color:var(--mu)">
+          <span style="color:var(--green)">▲ Helps</span>
+          <span style="color:var(--red)">▼ Worsens</span>
+          <span>Number = avg symptom change</span>
+        </div>
+      </div>`:''}
+
+      ${isPrem?`
+      <div class="card" style="border-color:rgba(232,184,75,.3)">
+        <div class="card-lbl">// Premium — Doctor Report</div>
+        <p style="color:var(--mu);font-size:.83rem;margin-bottom:12px">Export a full PDF of your correlations, symptom history, and habit impact data to share with your doctor.</p>
+        <button class="btn btn-out btn-sm" id="pdf">Download PDF Report</button>
+      </div>`:''}
+      <div style="height:8px"></div>`;
+  }
+
+  shell('Insights',body,'ins');
+  setTimeout(()=>{ document.querySelectorAll('.bar-fill').forEach(el=>{ el.style.width=el.dataset.w+'%'; }); },80);
+  document.getElementById('gl')?.addEventListener('click',()=>go('log'));
+  document.getElementById('upg')?.addEventListener('click',openPremium);
+  document.getElementById('pdf')?.addEventListener('click',()=>flash('Generating PDF… (demo)'));
+}
+
+// ═══════════════════════════════════════════════
+// PLAN — Personalised Habit Recommendations
+// ═══════════════════════════════════════════════
+function showPlan(){
+  const user=DB.getUser(), logs=DB.getLogs();
+  const recs=getRecommendations(logs);
+  const impact=getHabitImpact(logs);
+  const isPrem=user.plan==='premium';
+
+  // Wellness trend
+  const wScores=logs.slice(0,14).map(l=>calcWellnessScore(l)).filter(Boolean);
+  const avgWs=wScores.length?Math.round(wScores.reduce((a,v)=>a+v,0)/wScores.length):null;
+  const wsG=avgWs!=null?wsGrade(avgWs):null;
+
+  if(logs.length<7){
+    shell('Your Plan',`<div class="empty">
+      <div class="empty-icon">🗒️</div>
+      <div class="empty-title">Plan generates after 7 days</div>
+      <div class="empty-sub">Keep logging daily — your personalised habit correction plan will appear here automatically once we have enough data to find your patterns.</div>
+      <button class="btn btn-gold" id="gl" style="margin-top:20px;padding:12px 24px">Log Today</button>
+    </div>`,'plan');
+    document.getElementById('gl')?.addEventListener('click',()=>go('log'));
+    return;
+  }
+
+  const freeRecs=recs.slice(0,isPrem?99:3);
+  const lockedCount=isPrem?0:recs.length-3;
+
+  const recsHtml=freeRecs.map((r,i)=>`
+    <div class="rec-card" id="rec-${i}">
+      <div class="rec-head">
+        <div class="rec-badge ${r.impact}"><span>${r.emoji}</span></div>
+        <div class="rec-main">
+          <div class="rec-impact ${r.impact}">${r.impact.toUpperCase()} IMPACT · ${r.symptom.toUpperCase()}</div>
+          <div class="rec-title">${r.title}</div>
+          <div class="rec-why">${r.why.slice(0,100)}${r.why.length>100?'…':''}</div>
+        </div>
+      </div>
+      <div class="rec-body" id="rec-body-${i}">
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:8px">Why this matters for you</div>
+        <div style="font-size:.83rem;color:var(--mu);line-height:1.6;margin-bottom:14px">${r.why}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:8px">How to change</div>
+        ${r.steps.map((step,si)=>`<div class="rec-step"><div class="rec-step-n">${si+1}</div><div class="rec-step-t">${step}</div></div>`).join('')}
+        <div class="rec-meta-row">
+          <span class="rec-meta-tag">⏱ ${r.timeframe}</span>
+          <span class="rec-meta-tag">💪 ${r.difficulty}</span>
+          <span class="rec-meta-tag">📊 ${r.score}% correlation</span>
+        </div>
+      </div>
+      <button class="rec-toggle" data-idx="${i}">Show steps ▾</button>
+    </div>`).join('');
+
+  // Positive habits to celebrate
+  const positives=impact.filter(h=>h.positive&&h.beneficial&&h.delta<-0.3).slice(0,3);
+  const posHtml=positives.length?`
+    <div class="sh"><h3>What's Working ✓</h3></div>
+    <div class="card gold-top">
+      <div class="card-lbl">// Keep doing these — they help you</div>
+      ${positives.map(h=>`<div class="impact-row">
+        <div class="impact-name">${h.label}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.72rem;color:var(--green)">▲ Reduces symptoms by ${Math.abs(h.delta).toFixed(1)}</div>
+      </div>`).join('')}
+    </div>`:'';;
+
+  const body=`
+    <div style="padding:14px 14px 6px">
+      <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)">Based on ${logs.length} days · Updated daily</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-top:2px">Your Recovery Plan</div>
+    </div>
+
+    ${avgWs!=null?`
+    <div class="ws-card" style="background:var(--sf)">
+      <div class="ws-bg">${avgWs}</div>
+      <div class="card-lbl">// 14-day average wellness score</div>
+      <div class="ws-score" style="color:${wsG.color}">${avgWs}</div>
+      <div class="ws-grade" style="color:${wsG.color}">${wsG.label} — out of 100</div>
+      <div class="ws-bar-wrap"><div class="ws-bar" data-w="${avgWs}" style="background:${wsG.color}"></div></div>
+      <div style="font-family:'DM Mono',monospace;font-size:.62rem;color:var(--mu);margin-top:10px">Score improves as you address the habits below</div>
+    </div>`:''}
+
+    <div class="sh"><h3>Priority Corrections</h3></div>
+    <div style="padding:0 14px 4px;font-size:.8rem;color:var(--mu);line-height:1.5">Ranked by how strongly they affect your symptoms. Tap any card to see step-by-step guidance.</div>
+    <div style="height:10px"></div>
+    ${recsHtml}
+
+    ${!isPrem&&lockedCount>0?`
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <div class="lock-title">${lockedCount} more personalised recommendations</div>
+      <div class="lock-sub">Premium unlocks your full recovery plan, habit streaks, predictive crash alerts, and weekly PDF progress reports.</div>
+      <button class="btn btn-gold" id="upg">Upgrade to Premium — ₹499/mo</button>
+    </div>`:''}
+
+    ${posHtml}
+
+    <div class="sh"><h3>Habit Streaks</h3></div>
+    <div class="card">
+      <div class="card-lbl">// Consecutive days</div>
+      ${[
+        {label:'Logged daily',    check:l=>!!l.date},
+        {label:'Exercised',       check:l=>l.movement>=15},
+        {label:'Meditated',       check:l=>l.meditated},
+        {label:'Smoke-free',      check:l=>!l.smoked},
+        {label:'Alcohol-free',    check:l=>l.alcohol==='none'},
+        {label:'Outdoor time',    check:l=>l.outdoorTime!=='none'},
+        {label:'No energy drinks',check:l=>!l.energyDrink},
+      ].map(h=>{
+        let streak=0;
+        for(let i=0;i<logs.length;i++){
+          if(h.check(logs[i])) streak++; else break;
+        }
+        return `<div class="impact-row">
+          <div class="impact-name">${h.label}</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:${streak>0?'var(--gold)':'var(--mu2)'}">${streak}</div>
+            <div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--mu)">day${streak===1?'':'s'}</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div style="height:8px"></div>`;
+
+  shell('Your Plan',body,'plan');
+
+  // Animate wellness bar
+  setTimeout(()=>{
+    document.querySelectorAll('.ws-bar').forEach(el=>{ el.style.width=el.dataset.w+'%'; });
+    document.querySelectorAll('.bar-fill').forEach(el=>{ el.style.width=el.dataset.w+'%'; });
+  },80);
+
+  // Rec toggle
+  document.querySelectorAll('.rec-toggle').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const idx=btn.dataset.idx;
+      const body=document.getElementById('rec-body-'+idx);
+      const open=body.style.display!=='block';
+      body.style.display=open?'block':'none';
+      btn.textContent=open?'Hide steps ▴':'Show steps ▾';
+    });
+  });
+
+  document.getElementById('upg')?.addEventListener('click',openPremium);
+}
+
+// ═══════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════
+function showHist(){
+  const user=DB.getUser(), logs=DB.getLogs();
+  const body=logs.length===0
+    ?`<div class="empty"><div class="empty-icon">📅</div><div class="empty-title">No logs yet</div><div class="empty-sub">Your history appears here after your first log.</div><button class="btn btn-gold" id="gl" style="margin-top:20px;padding:12px 24px">Log Today</button></div>`
+    :`<div style="padding:12px 14px 4px">
+        <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700">${logs.length} days logged</div>
+       </div>
+       ${logs.map(l=>{
+         const ws=calcWellnessScore(l);
+         const g=wsGrade(ws);
+         return `<div class="hi">
+           <div class="hi-date">${fmt(l.date)}</div>
+           <div class="hi-info">
+             <div class="hi-row">💤${l.sleep}h · 💧${l.water} · 😰${l.stress}/5${l.smoked?' · 🚬'+l.smokeCount:''}${l.alcohol!=='none'?' · 🍺'+l.alcohol:''}</div>
+             <div class="hi-tags">
+               ${Object.entries(l.symptoms||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([s,v])=>`<span class="htag ${v>=4?'bad':v>=3?'mid':'good'}">${s}:${v}</span>`).join('')}
+               ${l.meditated?'<span class="htag good">🧘meditated</span>':''}
+               ${l.movement>=30?'<span class="htag good">🏃'+l.movement+'min</span>':''}
+             </div>
+           </div>
+           <div style="text-align:right;flex-shrink:0">
+             <div style="font-family:'DM Mono',monospace;font-size:.75rem;font-weight:700;color:${g.color}">${ws}</div>
+             <div style="font-family:'DM Mono',monospace;font-size:.52rem;color:var(--mu)">score</div>
+           </div>
+         </div>`;
+       }).join('')}
+       <div style="height:8px"></div>`;
+
+  shell('History',body,'hist');
+  document.getElementById('gl')?.addEventListener('click',()=>go('log'));
+}
+
+function histRow(log,user){
+  const em=['','😞','😕','😐','🙂','😊'];
+  const syms=Object.entries(log.symptoms||{}).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const ws=calcWellnessScore(log);
+  const g=ws!=null?wsGrade(ws):null;
+  return `<div class="hi">
+    <div class="hi-date">${fmt(log.date)}</div>
+    <div class="hi-info">
+      <div class="hi-row" style="font-size:.79rem">💤${log.sleep}h · 💧${log.water} · Stress ${log.stress}/5</div>
+      <div class="hi-tags">${syms.map(([s,v])=>`<span class="htag ${v>=4?'bad':v>=3?'mid':'good'}">${s}:${v}</span>`).join('')}</div>
+    </div>
+    <div style="text-align:right;flex-shrink:0">
+      ${g?`<div style="font-family:'DM Mono',monospace;font-size:.72rem;color:${g.color}">${ws}</div>`:''}
+      <div class="hi-mood">${em[log.mood]||''}</div>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// SETTINGS MODAL
+// ═══════════════════════════════════════════════
+function openSettings(){
+  const user=DB.getUser();
+  const ov=document.createElement('div');
+  ov.className='overlay';
+  ov.innerHTML=`<div class="modal">
+    <div class="modal-title">Settings</div>
+    <div style="font-size:.84rem;color:var(--mu);margin-bottom:16px">
+      <strong style="color:var(--tx)">${user?.name||'User'}</strong> ·
+      <strong style="color:var(--gold)">${user?.plan==='premium'?'Premium ★':'Free plan'}</strong>
+    </div>
+    ${user?.plan!=='premium'
+      ?`<button class="btn btn-gold btn-w" style="padding:12px;margin-bottom:10px" id="us">Upgrade to Premium ★</button>`
+      :`<div style="background:var(--gw);border:1px solid var(--ln);padding:12px;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--gold);text-align:center;margin-bottom:10px">PREMIUM ACTIVE ★</div>`}
+    <div style="font-size:.82rem;color:var(--mu);margin-bottom:12px;line-height:1.5">
+      <strong style="color:var(--tx)">Tracking:</strong> ${user?.symptoms?.join(', ')||'—'}
+    </div>
+    <div style="border-top:1px solid var(--ln);padding-top:14px;margin-top:8px">
+      <div style="font-size:.76rem;color:var(--mu);margin-bottom:10px">⚠ Danger zone</div>
+      <button class="btn btn-red btn-w" id="rst" style="padding:12px;font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">Reset All Data</button>
+    </div>
+    <button class="btn btn-out btn-w" style="padding:12px;margin-top:10px" id="cls">Close</button>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+  document.getElementById('cls').addEventListener('click',()=>ov.remove());
+  document.getElementById('us')?.addEventListener('click',()=>{ ov.remove(); openPremium(); });
+  document.getElementById('rst').addEventListener('click',()=>{
+    if(confirm('Delete all data and start over?')){
+      DB.clearAll(); S.obName=''; S.obSymptoms=[]; S.logData={};
+      ov.remove(); go('landing');
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// PREMIUM MODAL
+// ═══════════════════════════════════════════════
+function openPremium(){
+  const ov=document.createElement('div');
+  ov.className='overlay';
+  ov.innerHTML=`<div class="modal">
+    <div style="font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:6px">// Upgrade</div>
+    <div class="modal-title">Zorva Premium</div>
+    <div class="modal-sub">Unlock the full picture — all correlations, your complete recovery plan, and doctor-ready reports.</div>
+    ${[
+      'All correlations unlocked (not just top 4)',
+      'Full personalised recovery plan — all recommendations',
+      'Predictive alerts — know a crash before it happens',
+      'Exportable PDF reports for your doctor',
+      'Apple Health & Fitbit sync',
+      'Weekly wellness trend reports',
+      'Priority insight updates as patterns strengthen'
+    ].map(f=>`<div style="display:flex;gap:10px;align-items:flex-start;font-size:.84rem;margin-bottom:10px">
+      <div style="min-width:14px;width:14px;height:14px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.5rem;color:var(--bg);margin-top:2px;flex-shrink:0">✓</div>
+      <div>${f}</div>
+    </div>`).join('')}
+    <div style="border:1px solid var(--ln);padding:16px;margin:20px 0;text-align:center">
+      <div style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:var(--gold)">₹499<span style="font-size:.9rem;color:var(--mu)">/month</span></div>
+      <div style="font-family:'DM Mono',monospace;font-size:.58rem;color:var(--mu);margin-top:4px">Cancel anytime · First 3 months free for early users</div>
+    </div>
+    <button class="btn btn-gold btn-w" style="padding:15px" id="act">Start Premium — Free for 3 Months</button>
+    <button class="btn btn-out btn-w" style="padding:12px;margin-top:8px" id="cls">Maybe later</button>
+  </div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener('click',e=>{ if(e.target===ov) ov.remove(); });
+  document.getElementById('cls').addEventListener('click',()=>ov.remove());
+  document.getElementById('act').addEventListener('click',()=>{
+    const user=DB.getUser(); user.plan='premium'; DB.setUser(user);
+    ov.remove(); flash('Welcome to Premium 🌀');
+    setTimeout(()=>go('plan'),600);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+(()=>{
+  const user=DB.getUser();
+  if(user&&user.name) go('dash'); else go('landing');
+})();
+</script>
+</body>
+</html>

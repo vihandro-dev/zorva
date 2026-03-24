@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Zorva — Know Why You Feel the Way You Feel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080b12;--bg2:#0d1220;--surface:#111827;--surface2:#1a2235;
+  --gold:#e8b84b;--gold-dim:#9a7a2f;--amber:#f59e0b;
+  --text:#e8e6df;--muted:#6b7280;--muted2:#4b5563;
+  --line:rgba(232,184,75,.12);--glow:rgba(232,184,75,.06);
+  --red:#ef4444;--green:#22c55e;
+  --nav-h:64px;--top-h:56px;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;cursor:default}
+#app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative;overflow:hidden}
+
+/* ── SCROLLABLE CONTENT ── */
+.view{flex:1;overflow-y:auto;padding-bottom:calc(var(--nav-h) + 16px);padding-top:var(--top-h);-webkit-overflow-scrolling:touch}
+.view::-webkit-scrollbar{width:3px}
+.view::-webkit-scrollbar-track{background:transparent}
+.view::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px}
+
+/* ── TOP BAR ── */
+.top-bar{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:50;
+  height:var(--top-h);display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;background:rgba(8,11,18,.95);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);}
+.logo-mark{font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:900;color:var(--gold);letter-spacing:-.02em}
+.page-title{font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.top-action{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--gold);background:none;border:none;cursor:pointer;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:50;
+  height:var(--nav-h);display:grid;grid-template-columns:repeat(4,1fr);
+  background:rgba(8,11,18,.98);border-top:1px solid var(--line);}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  border:none;background:none;color:var(--muted);cursor:pointer;transition:color .2s;padding:8px 0}
+.nav-btn.active{color:var(--gold)}
+.nav-btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.5;fill:none}
+.nav-btn span{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase}
+.nav-log-btn{background:var(--gold)!important;margin:10px 8px;border-radius:2px;color:var(--bg)!important}
+.nav-log-btn.active{color:var(--bg)!important}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--line);padding:20px;margin:0 16px 12px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent);opacity:0;transition:opacity .3s}
+.card:hover::before{opacity:1}
+.card-label{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+.card-title{font-family:'Playfair Display',serif;font-size:1.1rem;line-height:1.3;margin-bottom:8px}
+.card-body{font-size:.85rem;color:var(--muted);line-height:1.65}
+
+/* ── SECTION HEADER ── */
+.section-head{padding:20px 16px 10px;display:flex;align-items:baseline;justify-content:space-between}
+.section-head h3{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700}
+.section-head a{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);cursor:pointer;text-decoration:none}
+
+/* ── PILL TAGS ── */
+.pill{display:inline-block;padding:3px 10px;border:1px solid var(--line);font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-radius:1px;margin:2px}
+.pill.active,.pill.sel{border-color:var(--gold);color:var(--gold);background:var(--glow);cursor:pointer}
+.pill.sym{cursor:pointer;transition:all .15s}
+.pill.sym:hover{border-color:var(--gold-dim);color:var(--text)}
+
+/* ── FORM ELEMENTS ── */
+.form-group{margin:0 16px 18px}
+.form-label{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.form-label span{color:var(--gold);font-size:.82rem}
+
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:var(--surface2);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--gold);border-radius:50%;cursor:pointer;box-shadow:0 0 8px rgba(232,184,75,.4)}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--gold) var(--pct,0%),var(--surface2) var(--pct,0%));border-radius:2px}
+
+.toggle-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.toggle-btn{padding:8px 14px;border:1px solid var(--muted2);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:.72rem;letter-spacing:.06em;cursor:pointer;transition:all .15s;border-radius:2px}
+.toggle-btn.on{border-color:var(--gold);color:var(--gold);background:var(--glow)}
+
+.severity-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sev-btn{padding:10px 0;border:1px solid var(--muted2);background:transparent;color:var(--muted);font-family:'DM Mono',monospace;font-size:.75rem;cursor:pointer;transition:all .15s;text-align:center;border-radius:2px}
+.sev-btn.on{border-color:var(--gold);color:var(--bg);background:var(--gold)}
+
+/* ── CORRELATION BARS ── */
+.corr-item{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+.corr-item:last-child{border-bottom:none}
+.corr-top{display:flex;justify-content:space-between;align-items:center}
+.corr-text{font-size:.82rem;line-height:1.4}
+.corr-factor{color:var(--muted);font-size:.75rem}
+.corr-score{font-family:'DM Mono',monospace;font-size:1rem;color:var(--gold);font-weight:500}
+.corr-bar-wrap{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.corr-bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--amber));border-radius:2px;width:0;transition:width 1s cubic-bezier(.25,1,.5,1)}
+.corr-meta{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted2);letter-spacing:.04em}
+
+/* ── HISTORY ITEMS ── */
+.hist-item{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.hist-item:hover{background:var(--glow)}
+.hist-date{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);width:40px;flex-shrink:0;padding-top:2px}
+.hist-info{flex:1}
+.hist-title{font-size:.88rem;margin-bottom:4px}
+.hist-pills{display:flex;flex-wrap:wrap;gap:4px}
+.hist-pill{font-family:'DM Mono',monospace;font-size:.6rem;padding:2px 7px;border-radius:1px}
+.hist-pill.bad{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.2)}
+.hist-pill.ok{background:rgba(232,184,75,.08);color:var(--gold);border:1px solid var(--line)}
+.hist-pill.good{background:rgba(34,197,94,.08);color:#22c55e;border:1px solid rgba(34,197,94,.2)}
+.hist-mood{font-family:'DM Mono',monospace;font-size:1rem;width:24px;text-align:right;flex-shrink:0}
+
+/* ── STATS ROW ── */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin:0 16px 12px;border:1px solid var(--line)}
+.stat-box{background:var(--surface);padding:16px 12px;text-align:center}
+.stat-val{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;color:var(--gold);line-height:1}
+.stat-lbl{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+
+/* ── INSIGHT CARD ── */
+.insight-big{background:var(--surface);border:1px solid var(--line);margin:0 16px 12px;padding:20px;position:relative;overflow:hidden}
+.insight-big::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--amber),transparent)}
+.insight-score{font-family:'Playfair Display',serif;font-size:3.5rem;font-weight:900;color:var(--gold);line-height:1;margin-bottom:4px}
+.insight-score span{font-size:1.2rem;color:var(--muted)}
+.insight-desc{font-size:.88rem;color:var(--text);line-height:1.6;font-style:italic;margin-top:8px}
+.insight-sub{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);margin-top:8px;letter-spacing:.04em}
+
+/* ── BUTTONS ── */
+.btn{padding:14px 24px;font-family:'DM Mono',monospace;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;border-radius:2px}
+.btn-gold{background:var(--gold);color:var(--bg);border:none}
+.btn-gold:hover{opacity:.85}
+.btn-outline{background:transparent;border:1px solid var(--gold-dim);color:var(--gold)}
+.btn-outline:hover{background:var(--glow)}
+.btn-block{width:100%;margin:8px 0}
+
+/* ── ONBOARDING ── */
+.onboard-view{height:100%;display:flex;flex-direction:column;padding:60px 24px 40px;overflow-y:auto}
+.onboard-step{font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.onboard-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;line-height:1.15;margin-bottom:12px}
+.onboard-title em{font-style:italic;color:var(--gold)}
+.onboard-sub{color:var(--muted);font-size:.88rem;line-height:1.65;margin-bottom:32px}
+.onboard-field{margin-bottom:20px}
+.onboard-field label{display:block;font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.onboard-field input{width:100%;background:var(--surface);border:1px solid var(--line);color:var(--text);padding:14px 16px;font-family:'Playfair Display',serif;font-size:1.2rem;outline:none;transition:border-color .2s}
+.onboard-field input:focus{border-color:var(--gold-dim)}
+.onboard-field input::placeholder{color:var(--muted2);font-size:.9rem;font-family:'DM Sans',sans-serif}
+.sym-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.progress-bar{height:2px;background:var(--surface2);margin-bottom:32px}
+.progress-fill{height:100%;background:var(--gold);transition:width .4s}
+
+/* ── LANDING ── */
+.landing-view{height:100%;overflow-y:auto;display:flex;flex-direction:column}
+.landing-hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:48px 24px 32px;min-height:65vh;position:relative;overflow:hidden}
+.landing-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(232,184,75,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(232,184,75,.03) 1px,transparent 1px);background-size:40px 40px}
+.landing-orb{position:absolute;border-radius:50%;filter:blur(60px);background:rgba(232,184,75,.06);width:300px;height:300px;top:-60px;right:-80px;animation:orb 6s ease-in-out infinite alternate}
+@keyframes orb{from{opacity:.5;transform:scale(1)}to{opacity:1;transform:scale(1.15)}}
+.landing-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(232,184,75,.05);padding:5px 14px;font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:24px;width:fit-content}
+.badge-dot{width:5px;height:5px;background:var(--gold);border-radius:50%;animation:blink 1.5s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.landing-h1{font-family:'Playfair Display',serif;font-size:2.6rem;font-weight:900;line-height:1.06;letter-spacing:-.02em;position:relative;z-index:1}
+.landing-h1 em{font-style:italic;color:var(--gold)}
+.landing-sub{color:var(--muted);font-size:.9rem;line-height:1.7;margin-top:16px;max-width:340px;position:relative;z-index:1}
+.landing-actions{display:flex;flex-direction:column;gap:10px;margin-top:32px;position:relative;z-index:1}
+.landing-preview{padding:20px 24px;background:var(--bg2);border-top:1px solid var(--line)}
+.preview-card{background:var(--surface);border:1px solid var(--line);padding:16px;position:relative;overflow:hidden}
+.preview-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.landing-footer-text{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.06em;color:var(--muted);margin-top:12px;text-align:center}
+
+/* ── PREMIUM LOCK ── */
+.premium-lock{background:var(--surface);border:1px solid rgba(232,184,75,.25);margin:0 16px 12px;padding:20px;text-align:center;position:relative;overflow:hidden}
+.premium-lock::before{content:'';position:absolute;inset:0;background:rgba(8,11,18,.4);backdrop-filter:blur(2px)}
+.lock-content{position:relative;z-index:1}
+.lock-icon{font-size:1.5rem;margin-bottom:8px}
+.lock-title{font-family:'Playfair Display',serif;font-size:1rem;margin-bottom:6px}
+.lock-sub{font-size:.8rem;color:var(--muted);margin-bottom:14px}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:flex-end;justify-content:center;max-width:480px;left:50%;transform:translateX(-50%)}
+.modal{background:var(--bg2);border:1px solid var(--line);border-bottom:none;width:100%;padding:32px 24px;max-height:85vh;overflow-y:auto;border-top:2px solid var(--gold);animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:900;margin-bottom:8px}
+.modal-sub{color:var(--muted);font-size:.85rem;line-height:1.6;margin-bottom:24px}
+
+/* ── TODAY STATUS ── */
+.today-banner{margin:12px 16px;padding:14px 16px;border:1px solid;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.today-banner.done{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.05)}
+.today-banner.pending{border-color:var(--line);background:var(--glow)}
+.today-banner-text{font-size:.85rem;color:var(--muted);line-height:1.4}
+.today-banner-text strong{color:var(--text);display:block;margin-bottom:2px;font-size:.9rem}
+.today-banner-btn{flex-shrink:0;padding:8px 14px;font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-radius:2px;white-space:nowrap}
+
+/* ── GREETING ── */
+.greeting{padding:20px 16px 4px}
+.greeting-time{font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.greeting-name{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900}
+.greeting-name em{font-style:italic;color:var(--gold)}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 24px}
+.empty-icon{font-size:2.5rem;margin-bottom:12px}
+.empty-title{font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:8px}
+.empty-sub{color:var(--muted);font-size:.85rem;line-height:1.6}
+
+/* ── SYMPTOM LOG COLLAPSIBLE ── */
+.sym-log-item{margin:0 16px 8px;background:var(--surface);border:1px solid var(--line)}
+.sym-log-head{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.sym-log-head:hover{background:var(--glow)}
+.sym-log-name{font-size:.88rem;font-weight:500}
+.sym-log-val{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--gold)}
+.sym-log-body{padding:8px 16px 16px;border-top:1px solid var(--line)}
+
+/* ── SUCCESS ── */
+.success-flash{position:fixed;bottom:calc(var(--nav-h) + 12px);left:50%;transform:translateX(-50%);background:var(--gold);color:var(--bg);padding:12px 24px;font-family:'DM Mono',monospace;font-size:.78rem;letter-spacing:.08em;z-index:300;border-radius:2px;animation:flashIn .3s ease,flashOut .3s 2s ease forwards}
+@keyframes flashIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes flashOut{to{opacity:0;transform:translateX(-50%) translateY(8px)}}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px}
+
+/* ── TEXTAREA ── */
+textarea{width:100%;background:var(--surface);border:1px solid var(--line);color:var(--text);padding:12px;font-family:'DM Sans',sans-serif;font-size:.85rem;resize:none;outline:none;transition:border-color .2s;line-height:1.5}
+textarea:focus{border-color:var(--gold-dim)}
+textarea::placeholder{color:var(--muted2)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA LAYER
+// ═══════════════════════════════════════════
+const DB = {
+  getUser: () => JSON.parse(localStorage.getItem('zorva_user') || 'null'),
+  setUser: u => localStorage.setItem('zorva_user', JSON.stringify(u)),
+  getLogs: () => JSON.parse(localStorage.getItem('zorva_logs') || '[]'),
+  setLogs: l => localStorage.setItem('zorva_logs', JSON.stringify(l)),
+  addLog(log) {
+    const logs = this.getLogs();
+    const idx = logs.findIndex(l => l.date === log.date);
+    if (idx >= 0) logs[idx] = log; else logs.push(log);
+    logs.sort((a, b) => b.date.localeCompare(a.date));
+    this.setLogs(logs);
+  },
+  getTodayLog() {
+    return this.getLogs().find(l => l.date === todayStr()) || null;
+  },
+  clearAll() {
+    localStorage.removeItem('zorva_user');
+    localStorage.removeItem('zorva_logs');
+  }
+};
+
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function fmtDate(str) {
+  const d = new Date(str + 'T12:00:00');
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+function fmtDateFull(str) {
+  const d = new Date(str + 'T12:00:00');
+  return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function daysBetween(a, b) {
+  return Math.abs(Math.round((new Date(a) - new Date(b)) / 86400000));
+}
+
+// ═══════════════════════════════════════════
+// SEED DATA — generates 28 days automatically
+// ═══════════════════════════════════════════
+function seedData(symptoms) {
+  const logs = [];
+  const today = new Date();
+  for (let i = 28; i >= 1; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const date = d.toISOString().split('T')[0];
+
+    const sleep = parseFloat((4.5 + Math.random() * 5.5).toFixed(1));
+    const stress = Math.ceil(Math.random() * 5);
+    const movement = [0, 0, 15, 30, 45][Math.floor(Math.random() * 5)];
+    const skippedBreakfast = Math.random() < 0.38;
+    const lateCaffeine = Math.random() < 0.42;
+    const meals = [1, 2, 2, 3, 3][Math.floor(Math.random() * 5)];
+    const waters = ['poor', 'ok', 'ok', 'good', 'good'];
+    const water = waters[Math.floor(Math.random() * 5)];
+
+    const syms = {};
+    symptoms.forEach(s => {
+      let v = 1 + Math.floor(Math.random() * 2.5);
+      if (s === 'Brain Fog') { if (sleep < 6.5) v += 2; if (skippedBreakfast) v += 1; }
+      if (s === 'Low Energy') { if (sleep < 6.5) v += 2; if (meals <= 1) v += 1; }
+      if (s === 'Anxiety') { if (stress >= 4) v += 2; if (sleep < 6) v += 1; }
+      if (s === 'Headaches') { if (water === 'poor') v += 2; if (stress >= 4) v += 1; }
+      if (s === 'Bloating') { if (meals >= 3) v += 1; }
+      if (s === 'Mood Swings') { if (sleep < 6.5) v += 1; if (stress >= 4) v += 1; if (skippedBreakfast) v += 1; }
+      if (s === 'Restless Sleep') { if (lateCaffeine) v += 2; if (stress >= 4) v += 1; }
+      if (s === 'Poor Focus') { if (sleep < 6.5) v += 2; if (skippedBreakfast) v += 1; }
+      if (s === 'Muscle Tension') { if (stress >= 4) v += 2; }
+      if (s === 'Fatigue') { if (sleep < 6) v += 2; if (movement < 15) v += 1; }
+      if (s === 'Irritability') { if (sleep < 6.5) v += 1; if (stress >= 4) v += 2; }
+      syms[s] = Math.min(5, Math.max(1, v));
+    });
+
+    logs.push({ date, symptoms: syms, sleep, meals, skippedBreakfast, lateCaffeine, stress, movement, water, mood: Math.ceil(Math.random() * 5), notes: '' });
+  }
+  DB.setLogs(logs);
+}
+
+// ═══════════════════════════════════════════
+// CORRELATION ENGINE
+// ═══════════════════════════════════════════
+const FACTORS = [
+  { key: 'lowSleep', label: 'Sleep under 6.5h', test: l => l.sleep < 6.5 },
+  { key: 'highStress', label: 'High stress day', test: l => l.stress >= 4 },
+  { key: 'noMovement', label: 'No exercise', test: l => l.movement < 15 },
+  { key: 'skipBreakfast', label: 'Skipped breakfast', test: l => l.skippedBreakfast },
+  { key: 'lateCaffeine', label: 'Caffeine after 3pm', test: l => l.lateCaffeine },
+  { key: 'fewMeals', label: 'Ate only 1 meal', test: l => l.meals <= 1 },
+  { key: 'poorWater', label: 'Low water intake', test: l => l.water === 'poor' },
+];
+
+function computeCorrelations(logs) {
+  const user = DB.getUser();
+  if (!user || logs.length < 7) return [];
+  const results = [];
+  FACTORS.forEach(factor => {
+    const factorDays = logs.filter(factor.test);
+    if (factorDays.length < 3) return;
+    user.symptoms.forEach(symptom => {
+      const symHigh = l => (l.symptoms[symptom] || 0) >= 3;
+      const baseline = logs.filter(symHigh).length / logs.length;
+      if (baseline === 0) return;
+      const cond = factorDays.filter(symHigh).length / factorDays.length;
+      const lift = (cond - baseline) / Math.max(0.01, 1 - baseline);
+      const score = Math.round(Math.max(0, Math.min(100, lift * 100)));
+      if (score >= 25) results.push({ factor: factor.label, symptom, score, n: factorDays.length, total: logs.length });
+    });
+  });
+  return results.sort((a, b) => b.score - a.score);
+}
+
+// ═══════════════════════════════════════════
+// ROUTER
+// ═══════════════════════════════════════════
+let currentView = '';
+function route(view, data = {}) {
+  currentView = view;
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+  switch (view) {
+    case 'landing':   renderLanding(); break;
+    case 'onboard':   renderOnboard(data.step || 1, data); break;
+    case 'dashboard': renderDashboard(); break;
+    case 'log':       renderLog(); break;
+    case 'insights':  renderInsights(); break;
+    case 'history':   renderHistory(); break;
+  }
+}
+
+// ═══════════════════════════════════════════
+// SHELL (top bar + bottom nav)
+// ═══════════════════════════════════════════
+function shellHTML(title, content, activeTab) {
+  const navItems = [
+    { id: 'dashboard', label: 'Home', icon: `<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>` },
+    { id: 'log', label: 'Log', icon: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`, special: true },
+    { id: 'insights', label: 'Insights', icon: `<svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>` },
+    { id: 'history', label: 'History', icon: `<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>` },
+  ];
+  return `
+    <div class="top-bar">
+      <div class="logo-mark">Z</div>
+      <div class="page-title">${title}</div>
+      <button class="top-action" onclick="showResetModal()">···</button>
+    </div>
+    <div class="view">${content}</div>
+    <nav class="bottom-nav">
+      ${navItems.map(n => `
+        <button class="nav-btn ${n.special ? 'nav-log-btn' : ''} ${activeTab === n.id ? 'active' : ''}" onclick="route('${n.id}')">
+          ${n.icon}
+          <span>${n.label}</span>
+        </button>`).join('')}
+    </nav>`;
+}
+
+// ═══════════════════════════════════════════
+// LANDING
+// ═══════════════════════════════════════════
+function renderLanding() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="landing-view">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line)">
+        <div style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:900;color:var(--gold)">Zorva</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Early Access</div>
+      </div>
+
+      <div class="landing-hero">
+        <div class="landing-grid"></div>
+        <div class="landing-orb"></div>
+        <div class="landing-badge"><div class="badge-dot"></div>Now open — free to start</div>
+        <div class="landing-h1">Why do you feel<br>the way you <em>feel?</em></div>
+        <div class="landing-sub">Zorva tracks your daily patterns and reveals what's actually causing your symptoms. Specific to you. Not generic advice.</div>
+        <div class="landing-actions">
+          <button class="btn btn-gold btn-block" onclick="route('onboard',{step:1})" style="padding:16px">Start Free — Takes 2 Minutes</button>
+          <button class="btn btn-outline btn-block" onclick="document.getElementById('how-section').scrollIntoView({behavior:'scroll'})" style="padding:16px">See How It Works ↓</button>
+        </div>
+      </div>
+
+      <div id="how-section" class="landing-preview">
+        <div style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:12px">// Sample insight</div>
+        <div class="preview-card">
+          <div style="font-family:'Playfair Display',serif;font-size:.95rem;font-style:italic;line-height:1.6;color:var(--text)">"Your brain fog correlates 81% with nights you slept under 6.5 hrs and skipped breakfast."</div>
+          <div style="display:flex;gap:20px;margin-top:14px">
+            <div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:var(--gold)">81%</div><div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.06em">CORRELATION</div></div>
+            <div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:var(--gold)">23d</div><div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.06em">OF DATA</div></div>
+            <div><div style="font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:900;color:var(--gold)">High</div><div style="font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.06em">CONFIDENCE</div></div>
+          </div>
+        </div>
+
+        <div style="margin-top:28px;display:flex;flex-direction:column;gap:14px">
+          ${[['01', 'Log in 60 seconds', 'Quick daily check-in. Rate your symptoms, sleep, meals, stress.'],
+             ['02', 'Zorva finds patterns', 'Our engine builds a model specific to your body over 2–4 weeks.'],
+             ['03', 'Get real insights', 'Statistically meaningful correlations — not hunches. Your data, your truth.']].map(([n,t,d])=>`
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;color:rgba(232,184,75,.2);line-height:1;flex-shrink:0">${n}</div>
+            <div><div style="font-size:.88rem;font-weight:500;margin-bottom:4px">${t}</div><div style="font-size:.8rem;color:var(--muted);line-height:1.55">${d}</div></div>
+          </div>`).join('')}
+        </div>
+
+        <button class="btn btn-gold btn-block" onclick="route('onboard',{step:1})" style="padding:16px;margin-top:28px">Get Started Free</button>
+        <div class="landing-footer-text">No credit card · No spam · Your data stays on your device</div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════════
+const ALL_SYMPTOMS = ['Brain Fog','Low Energy','Anxiety','Headaches','Bloating','Mood Swings','Restless Sleep','Poor Focus','Muscle Tension','Fatigue','Irritability','Nausea','Joint Pain','Dry Skin'];
+
+function renderOnboard(step, state = {}) {
+  const app = document.getElementById('app');
+  const pct = (step / 3 * 100) + '%';
+
+  if (step === 1) {
+    app.innerHTML = `
+      <div class="onboard-view">
+        <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:var(--gold);margin-bottom:20px">Zorva</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:33%"></div></div>
+        <div class="onboard-step">Step 1 of 3</div>
+        <div class="onboard-title">What should<br>we call <em>you?</em></div>
+        <div class="onboard-sub">This is your personal health space. Everything stays on your device.</div>
+        <div class="onboard-field">
+          <label>Your name</label>
+          <input type="text" id="ob-name" placeholder="e.g. Priya" maxlength="30" autocomplete="off">
+        </div>
+        <div style="flex:1"></div>
+        <button class="btn btn-gold btn-block" style="padding:16px" onclick="obStep1Next()">Continue →</button>
+        <div style="height:20px"></div>
+      </div>`;
+    setTimeout(() => document.getElementById('ob-name')?.focus(), 100);
+
+  } else if (step === 2) {
+    const selected = state.selected || [];
+    app.innerHTML = `
+      <div class="onboard-view">
+        <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:var(--gold);margin-bottom:20px">Zorva</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:66%"></div></div>
+        <div class="onboard-step">Step 2 of 3</div>
+        <div class="onboard-title">What do you want<br>to <em>track?</em></div>
+        <div class="onboard-sub">Pick 3 to 7 symptoms you regularly experience. You can change these later.</div>
+        <div class="sym-grid" id="sym-grid">
+          ${ALL_SYMPTOMS.map(s => `<span class="pill sym ${selected.includes(s)?'sel':''}" data-sym="${s}" onclick="toggleSym(this)">${s}</span>`).join('')}
+        </div>
+        <div style="flex:1;min-height:24px"></div>
+        <div id="sym-count" style="font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);margin-bottom:12px;text-align:center">${selected.length} selected (pick 3–7)</div>
+        <button class="btn btn-gold btn-block" style="padding:16px" onclick="obStep2Next('${state.name}')">Continue →</button>
+        <div style="height:20px"></div>
+      </div>`;
+
+  } else if (step === 3) {
+    const { name, symptoms } = state;
+    app.innerHTML = `
+      <div class="onboard-view" style="align-items:center;justify-content:center;text-align:center">
+        <div style="font-size:3rem;margin-bottom:16px">🌀</div>
+        <div class="onboard-title" style="text-align:center">You're all set,<br><em>${name}.</em></div>
+        <div class="onboard-sub" style="text-align:center">We've pre-loaded 28 days of demo data so you can see Zorva in action immediately. Start logging today to build your real pattern.</div>
+        <div style="margin:20px 0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center">
+          ${symptoms.map(s => `<span class="pill active">${s}</span>`).join('')}
+        </div>
+        <button class="btn btn-gold btn-block" style="padding:16px;margin-top:8px" onclick="finishOnboard('${name}', ${JSON.stringify(symptoms).replace(/'/g, "\\'")})">
+          Open Zorva →
+        </button>
+      </div>`;
+  }
+}
+
+function toggleSym(el) {
+  el.classList.toggle('sel');
+  const count = document.querySelectorAll('.pill.sym.sel').length;
+  document.getElementById('sym-count').textContent = `${count} selected (pick 3–7)`;
+}
+
+function obStep1Next() {
+  const name = document.getElementById('ob-name').value.trim();
+  if (!name) { document.getElementById('ob-name').style.borderColor = 'var(--red)'; return; }
+  route('onboard', { step: 2, name, selected: [] });
+}
+
+function obStep2Next(name) {
+  const selected = [...document.querySelectorAll('.pill.sym.sel')].map(el => el.dataset.sym);
+  if (selected.length < 3) { document.getElementById('sym-count').style.color = 'var(--red)'; document.getElementById('sym-count').textContent = 'Please pick at least 3 symptoms'; return; }
+  if (selected.length > 7) { document.getElementById('sym-count').style.color = 'var(--red)'; document.getElementById('sym-count').textContent = 'Maximum 7 symptoms'; return; }
+  route('onboard', { step: 3, name, symptoms: selected });
+}
+
+function finishOnboard(name, symptoms) {
+  DB.setUser({ name, symptoms, joinDate: todayStr(), onboarded: true, plan: 'free' });
+  seedData(symptoms);
+  route('dashboard');
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+function renderDashboard() {
+  const user = DB.getUser();
+  const logs = DB.getLogs();
+  const todayLog = DB.getTodayLog();
+  const correlations = computeCorrelations(logs);
+  const topInsight = correlations[0];
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
+  // Streak
+  let streak = 0;
+  const sortedDates = logs.map(l => l.date).sort((a,b) => b.localeCompare(a));
+  const td = todayStr();
+  for (let i = 0; i < sortedDates.length; i++) {
+    const expected = new Date(td);
+    expected.setDate(expected.getDate() - i);
+    const exp = expected.toISOString().split('T')[0];
+    if (sortedDates[i] === exp) streak++; else break;
+  }
+  if (!todayLog && streak > 0) streak--; // today not logged yet
+
+  const avgMood = logs.length ? Math.round(logs.slice(0,7).reduce((a,l) => a+l.mood,0) / Math.min(7,logs.length)) : 0;
+  const avgSleep = logs.length ? (logs.slice(0,7).reduce((a,l) => a+l.sleep,0) / Math.min(7,logs.length)).toFixed(1) : '--';
+
+  const todayBanner = todayLog
+    ? `<div class="today-banner done">
+        <div class="today-banner-text"><strong>✓ Today's log complete</strong>Feeling: ${todayLog.mood}/5 · Sleep: ${todayLog.sleep}h</div>
+        <button class="today-banner-btn btn-outline" onclick="route('log')" style="border:1px solid rgba(34,197,94,.4);color:#22c55e">Edit</button>
+       </div>`
+    : `<div class="today-banner pending">
+        <div class="today-banner-text"><strong>Log today's check-in</strong>Takes under 60 seconds</div>
+        <button class="today-banner-btn btn-gold" onclick="route('log')" style="background:var(--gold);color:var(--bg);border:none">Log Now</button>
+       </div>`;
+
+  const insightHTML = topInsight
+    ? `<div class="insight-big">
+        <div class="card-label">// Top insight — ${logs.length} days of data</div>
+        <div class="insight-score">${topInsight.score}<span>%</span></div>
+        <div class="insight-desc">"When you experience ${topInsight.factor.toLowerCase()}, you're ${topInsight.score}% more likely to have ${topInsight.symptom.toLowerCase()}."</div>
+        <div class="insight-sub">${topInsight.n} matching days · Tap Insights for full breakdown</div>
+       </div>`
+    : `<div class="card"><div class="card-label">// Insight</div><div class="card-body">Log a few more days to unlock your first insight.</div></div>`;
+
+  const content = `
+    <div class="greeting">
+      <div class="greeting-time">${greeting}</div>
+      <div class="greeting-name"><em>${user.name}</em></div>
+    </div>
+
+    ${todayBanner}
+
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-val">${streak}</div><div class="stat-lbl">Day Streak</div></div>
+      <div class="stat-box"><div class="stat-val">${avgSleep}</div><div class="stat-lbl">Avg Sleep</div></div>
+      <div class="stat-box"><div class="stat-val">${avgMood ? '★'.repeat(avgMood) : '--'}</div><div class="stat-lbl">Avg Mood</div></div>
+    </div>
+
+    <div class="section-head"><h3>Your Top Insight</h3><a onclick="route('insights')">All insights →</a></div>
+    ${insightHTML}
+
+    <div class="section-head" style="margin-top:8px"><h3>Tracking</h3></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 16px">
+      ${user.symptoms.map(s => `<span class="pill active">${s}</span>`).join('')}
+    </div>
+
+    <div style="padding:0 16px 8px">
+      <div style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);margin-bottom:8px">// Recent logs</div>
+      ${logs.slice(0, 3).map(l => histItemHTML(l, user)).join('')}
+    </div>
+    <div style="height:8px"></div>`;
+
+  document.getElementById('app').innerHTML = shellHTML('Dashboard', content, 'dashboard');
+}
+
+// ═══════════════════════════════════════════
+// LOG TODAY
+// ═══════════════════════════════════════════
+let logState = {};
+
+function renderLog() {
+  const user = DB.getUser();
+  const existing = DB.getTodayLog();
+  logState = existing ? { ...existing } : {
+    date: todayStr(),
+    symptoms: {},
+    sleep: 7,
+    meals: 3,
+    skippedBreakfast: false,
+    lateCaffeine: false,
+    stress: 2,
+    movement: 30,
+    water: 'ok',
+    mood: 3,
+    notes: ''
+  };
+
+  const content = `
+    <div style="padding:12px 16px 4px">
+      <div style="font-family:'DM Mono',monospace;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)">${fmtDateFull(todayStr())}</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-top:2px">How are you today?</div>
+    </div>
+
+    <!-- MOOD -->
+    <div style="margin:12px 16px 0">
+      <div class="form-label">Overall mood <span id="lbl-mood">${logState.mood}/5</span></div>
+      <div class="severity-row">
+        ${[1,2,3,4,5].map(v=>`<button class="sev-btn ${logState.mood===v?'on':''}" onclick="setMood(${v})">${['😞','😕','😐','🙂','😊'][v-1]}</button>`).join('')}
+      </div>
+    </div>
+
+    <!-- SLEEP -->
+    <div class="form-group" style="margin-top:18px">
+      <div class="form-label">Hours of sleep <span id="lbl-sleep">${logState.sleep}h</span></div>
+      <input type="range" id="sl-sleep" min="3" max="12" step="0.5" value="${logState.sleep}"
+        style="--pct:${((logState.sleep-3)/9*100)}%"
+        oninput="updateSlider(this,'lbl-sleep',v=>v+'h',3,9)">
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-family:'DM Mono',monospace;font-size:.58rem;color:var(--muted2)"><span>3h</span><span>12h</span></div>
+    </div>
+
+    <!-- STRESS -->
+    <div class="form-group">
+      <div class="form-label">Stress level <span id="lbl-stress">${logState.stress}/5</span></div>
+      <input type="range" id="sl-stress" min="1" max="5" step="1" value="${logState.stress}"
+        style="--pct:${((logState.stress-1)/4*100)}%"
+        oninput="updateSlider(this,'lbl-stress',v=>v+'/5',1,4)">
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-family:'DM Mono',monospace;font-size:.58rem;color:var(--muted2)"><span>None</span><span>Extreme</span></div>
+    </div>
+
+    <!-- MOVEMENT -->
+    <div class="form-group">
+      <div class="form-label">Movement / exercise <span id="lbl-move">${logState.movement}min</span></div>
+      <input type="range" id="sl-move" min="0" max="90" step="5" value="${logState.movement}"
+        style="--pct:${(logState.movement/90*100)}%"
+        oninput="updateSlider(this,'lbl-move',v=>v+'min',0,90)">
+    </div>
+
+    <!-- MEALS & WATER -->
+    <div class="form-group">
+      <div class="form-label">Meals eaten today</div>
+      <div class="toggle-row">
+        ${['1','2','3','3+'].map((m,i)=>`<button class="toggle-btn ${logState.meals===(i+1)||((i===3)&&logState.meals>=4)?'on':''}" onclick="setMeals(this,${i+1})">${m} meal${i===0?'':'s'}</button>`).join('')}
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="form-label">Water intake</div>
+      <div class="toggle-row">
+        ${['poor','ok','good'].map(w=>`<button class="toggle-btn ${logState.water===w?'on':''}" onclick="setWater(this,'${w}')">${w.charAt(0).toUpperCase()+w.slice(1)}</button>`).join('')}
+      </div>
+    </div>
+
+    <!-- LIFESTYLE TOGGLES -->
+    <div class="form-group">
+      <div class="form-label">Today's habits</div>
+      <div class="toggle-row">
+        <button class="toggle-btn ${logState.skippedBreakfast?'on':''}" id="tog-breakfast" onclick="toggleHabit(this,'skippedBreakfast')">Skipped breakfast</button>
+        <button class="toggle-btn ${logState.lateCaffeine?'on':''}" id="tog-caffeine" onclick="toggleHabit(this,'lateCaffeine')">Caffeine after 3pm</button>
+      </div>
+    </div>
+
+    <!-- SYMPTOMS -->
+    <div style="padding:0 16px 8px">
+      <div class="form-label" style="margin-bottom:12px">Symptom severity <span style="color:var(--muted);font-size:.65rem">(1=mild, 5=severe)</span></div>
+      ${user.symptoms.map(s => `
+        <div class="sym-log-item">
+          <div class="sym-log-head" onclick="toggleSymPanel(this)">
+            <div class="sym-log-name">${s}</div>
+            <div class="sym-log-val" id="sv-${s.replace(/\s/g,'_')}">${logState.symptoms[s]||1}/5 ▾</div>
+          </div>
+          <div class="sym-log-body" style="display:none">
+            <div class="severity-row">
+              ${[1,2,3,4,5].map(v=>`<button class="sev-btn ${(logState.symptoms[s]||1)===v?'on':''}" onclick="setSym('${s}',${v},this)">${v}</button>`).join('')}
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <!-- NOTES -->
+    <div class="form-group" style="margin-top:8px">
+      <div class="form-label">Notes (optional)</div>
+      <textarea id="log-notes" rows="3" placeholder="Anything else you noticed today...">${logState.notes||''}</textarea>
+    </div>
+
+    <div style="padding:0 16px 8px">
+      <button class="btn btn-gold btn-block" style="padding:16px" onclick="saveLog()">
+        ${existing ? 'Update Log' : 'Save Today\'s Log'} ✓
+      </button>
+    </div>
+    <div style="height:8px"></div>`;
+
+  document.getElementById('app').innerHTML = shellHTML("Log Today", content, 'log');
+}
+
+function toggleSymPanel(head) {
+  const body = head.nextElementSibling;
+  body.style.display = body.style.display === 'none' ? 'block' : 'none';
+  const lbl = head.querySelector('.sym-log-val');
+  lbl.textContent = lbl.textContent.replace('▾','▸').replace('▸', body.style.display==='block'?'▾':'▸');
+}
+function setMood(v) {
+  logState.mood = v;
+  document.getElementById('lbl-mood').textContent = v+'/5';
+  document.querySelectorAll('.sev-btn').forEach((b,i) => { if (i < 5) b.classList.toggle('on', i+1===v); });
+  // re-render mood row only
+  const rows = document.querySelectorAll('.severity-row');
+  if (rows[0]) rows[0].querySelectorAll('.sev-btn').forEach((b,i) => b.classList.toggle('on', i+1===v));
+}
+function updateSlider(el, lblId, fmt, min, range) {
+  const v = parseFloat(el.value);
+  const pct = ((v - min) / range * 100);
+  el.style.setProperty('--pct', pct + '%');
+  document.getElementById(lblId).textContent = fmt(v);
+  if (el.id === 'sl-sleep') logState.sleep = v;
+  if (el.id === 'sl-stress') logState.stress = v;
+  if (el.id === 'sl-move') logState.movement = v;
+}
+function setMeals(btn, v) { logState.meals = v; btn.parentNode.querySelectorAll('.toggle-btn').forEach((b,i) => b.classList.toggle('on', i+1===v)); }
+function setWater(btn, v) { logState.water = v; btn.parentNode.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('on', b===btn)); }
+function toggleHabit(btn, key) { logState[key] = !logState[key]; btn.classList.toggle('on', logState[key]); }
+function setSym(sym, v, btn) {
+  logState.symptoms[sym] = v;
+  const id = 'sv-' + sym.replace(/\s/g,'_');
+  const lbl = document.getElementById(id);
+  if (lbl) lbl.textContent = v + '/5 ▾';
+  btn.parentNode.querySelectorAll('.sev-btn').forEach((b,i) => b.classList.toggle('on', i+1===v));
+}
+function saveLog() {
+  logState.notes = document.getElementById('log-notes')?.value || '';
+  DB.addLog({ ...logState });
+  flash('Log saved ✓');
+  setTimeout(() => route('dashboard'), 600);
+}
+
+// ═══════════════════════════════════════════
+// INSIGHTS
+// ═══════════════════════════════════════════
+function renderInsights() {
+  const user = DB.getUser();
+  const logs = DB.getLogs();
+  const corr = computeCorrelations(logs);
+  const isPremium = user.plan === 'premium';
+  const free = corr.slice(0, 3);
+  const locked = corr.slice(3);
+
+  const hasEnough = logs.length >= 7;
+
+  const content = hasEnough ? `
+    <div style="padding:12px 16px 4px">
+      <div style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">Based on ${logs.length} days of data</div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700;margin-top:2px">Your Patterns</div>
+    </div>
+
+    ${free.length ? `
+    <div class="card" style="margin-top:8px">
+      <div class="card-label">// Correlations found</div>
+      ${free.map(c => `
+        <div class="corr-item">
+          <div class="corr-top">
+            <div class="corr-text">${c.symptom} <span class="corr-factor">← ${c.factor}</span></div>
+            <div class="corr-score">${c.score}%</div>
+          </div>
+          <div class="corr-bar-wrap"><div class="corr-bar-fill" data-w="${c.score}"></div></div>
+          <div class="corr-meta">Observed on ${c.n} of ${c.total} tracked days</div>
+        </div>`).join('')}
+    </div>` : `<div class="card" style="margin-top:8px"><div class="card-body">No strong correlations found yet. Keep logging!</div></div>`}
+
+    ${isPremium && locked.length ? `
+    <div class="card">
+      <div class="card-label">// More patterns</div>
+      ${locked.map(c => `
+        <div class="corr-item">
+          <div class="corr-top">
+            <div class="corr-text">${c.symptom} <span class="corr-factor">← ${c.factor}</span></div>
+            <div class="corr-score">${c.score}%</div>
+          </div>
+          <div class="corr-bar-wrap"><div class="corr-bar-fill" data-w="${c.score}"></div></div>
+          <div class="corr-meta">${c.n} of ${c.total} days</div>
+        </div>`).join('')}
+    </div>` : ''}
+
+    ${!isPremium && locked.length > 0 ? `
+    <div class="premium-lock">
+      <div class="lock-content">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-title">${locked.length} more patterns found</div>
+        <div class="lock-sub">Upgrade to Premium to unlock the full picture — plus predictive alerts and doctor-ready PDF reports.</div>
+        <button class="btn btn-gold" onclick="showPremiumModal()">Upgrade to Premium — ₹499/mo</button>
+      </div>
+    </div>` : ''}
+
+    ${isPremium ? `
+    <div class="card" style="border-color:rgba(232,184,75,.3)">
+      <div class="card-label">// Premium — Doctor Report</div>
+      <div class="card-body">Export a full PDF of your patterns, symptom history, and correlations to share with your doctor.</div>
+      <button class="btn btn-outline" style="margin-top:12px;padding:10px 18px;font-size:.75rem" onclick="exportReport()">Download PDF Report</button>
+    </div>` : ''}
+
+    <div style="height:8px"></div>`
+  : `<div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <div class="empty-title">Not enough data yet</div>
+      <div class="empty-sub">Log at least 7 days to start seeing correlations. You have ${logs.length} day${logs.length===1?'':'s'} logged.<br><br>Your demo data is loaded — tap <strong>Log</strong> to add today's entry.</div>
+      <button class="btn btn-gold" style="margin-top:20px;padding:12px 24px" onclick="route('log')">Log Today</button>
+    </div>`;
+
+  document.getElementById('app').innerHTML = shellHTML('Insights', content, 'insights');
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.corr-bar-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+}
+
+// ═══════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════
+function renderHistory() {
+  const user = DB.getUser();
+  const logs = DB.getLogs();
+
+  const content = logs.length === 0
+    ? `<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-title">No logs yet</div><div class="empty-sub">Your log history will appear here after your first entry.</div><button class="btn btn-gold" style="margin-top:20px;padding:12px 24px" onclick="route('log')">Log Today</button></div>`
+    : `<div style="padding:12px 16px 4px">
+        <div style="font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:700">${logs.length} days logged</div>
+       </div>
+       ${logs.map(l => histItemHTML(l, user, true)).join('')}
+       <div style="height:8px"></div>`;
+
+  document.getElementById('app').innerHTML = shellHTML('History', content, 'history');
+}
+
+function histItemHTML(log, user, full = false) {
+  const moods = ['', '😞', '😕', '😐', '🙂', '😊'];
+  const topSyms = Object.entries(log.symptoms || {}).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return `
+    <div class="hist-item">
+      <div class="hist-date">${fmtDate(log.date)}</div>
+      <div class="hist-info">
+        <div class="hist-title" style="font-size:.82rem">${['😴','😓','😐','😊','⚡'][Math.round(log.sleep/12*4)|0]} ${log.sleep}h sleep · 💧${log.water} · Stress ${log.stress}/5</div>
+        <div class="hist-pills" style="margin-top:6px">
+          ${topSyms.map(([s,v]) => `<span class="hist-pill ${v>=4?'bad':v>=3?'ok':'good'}">${s}: ${v}</span>`).join('')}
+        </div>
+      </div>
+      <div class="hist-mood">${moods[log.mood]||''}</div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// PREMIUM MODAL
+// ═══════════════════════════════════════════
+function showPremiumModal() {
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'modal-premium';
+  modal.innerHTML = `
+    <div class="modal">
+      <div style="font-family:'DM Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:8px">// Upgrade</div>
+      <div class="modal-title">Zorva Premium</div>
+      <div class="modal-sub">Unlock the full picture. Know exactly what's driving how you feel.</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px">
+        ${['Full correlation engine — all patterns','Predictive alerts — know a crash before it happens','Unlimited history & symptom tracking','Exportable PDF health reports for your doctor','Apple Health & Fitbit sync'].map(f=>`
+        <div style="display:flex;gap:10px;align-items:flex-start;font-size:.85rem">
+          <div style="width:16px;height:16px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.55rem;color:var(--bg);flex-shrink:0;margin-top:1px">✓</div>
+          <div>${f}</div>
+        </div>`).join('')}
+      </div>
+      <div style="border:1px solid var(--line);padding:16px;margin-bottom:20px;text-align:center">
+        <div style="font-family:'Playfair Display',serif;font-size:2.2rem;font-weight:900;color:var(--gold)">₹499<span style="font-size:1rem;color:var(--muted)">/month</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);margin-top:4px">Cancel anytime · First 3 months free for early users</div>
+      </div>
+      <button class="btn btn-gold btn-block" style="padding:16px" onclick="activatePremium()">Start Premium — Free for 3 Months</button>
+      <button class="btn btn-outline btn-block" style="padding:12px;margin-top:8px" onclick="closeModal()">Maybe later</button>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+}
+
+function activatePremium() {
+  const user = DB.getUser();
+  user.plan = 'premium';
+  DB.setUser(user);
+  closeModal();
+  flash('Welcome to Premium 🌀');
+  setTimeout(() => route('insights'), 700);
+}
+
+// ═══════════════════════════════════════════
+// RESET MODAL
+// ═══════════════════════════════════════════
+function showResetModal() {
+  const user = DB.getUser();
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'modal-reset';
+  modal.innerHTML = `
+    <div class="modal">
+      <div class="modal-title">Settings</div>
+      <div style="margin-bottom:16px;font-size:.85rem;color:var(--muted)">Logged in as <strong style="color:var(--text)">${user?.name || 'User'}</strong> · Plan: <strong style="color:var(--gold)">${user?.plan === 'premium' ? 'Premium ★' : 'Free'}</strong></div>
+      ${user?.plan !== 'premium' ? `<button class="btn btn-gold btn-block" style="padding:12px;margin-bottom:10px" onclick="closeModal();showPremiumModal()">Upgrade to Premium</button>` : ''}
+      <div style="border-top:1px solid var(--line);padding-top:16px;margin-top:8px">
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:12px">⚠ Danger zone</div>
+        <button class="btn btn-outline btn-block" style="padding:12px;border-color:var(--red);color:var(--red)" onclick="confirmReset()">Reset All Data</button>
+      </div>
+      <button class="btn btn-outline btn-block" style="padding:12px;margin-top:10px" onclick="closeModal()">Close</button>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+}
+
+function confirmReset() {
+  if (confirm('This will delete all your data and start over. Are you sure?')) {
+    DB.clearAll();
+    closeModal();
+    route('landing');
+  }
+}
+
+function closeModal() {
+  document.querySelectorAll('.modal-overlay').forEach(m => m.remove());
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+function flash(msg) {
+  const el = document.createElement('div');
+  el.className = 'success-flash';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+}
+
+function exportReport() {
+  flash('Generating PDF... (demo)');
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  const user = DB.getUser();
+  if (!user || !user.onboarded) route('landing');
+  else route('dashboard');
+}
+
+init();
+</script>
+</body>
+</html>
